@@ -90,14 +90,15 @@ HeatGuard/
 │  │     ├─ detections.py          # Detection (same shape as Shaun's)
 │  │     ├─ pose.py                # Joint order, SKELETON, Keypoints
 │  │     ├─ env.py                 # RuntimePaths from env vars / .env
-│  │     ├─ scene.py               # FrameState / WorkerState: full state of one tick (viz input)
+│  │     ├─ scene.py               # SceneState / CameraState / WorkerState: one tick (viz input)
 │  │     ├─ clock.py               # Clock Protocol (monotonic + UTC), FakeClock
 │  │     └─ config.py              # TOML loading + validation
 │  │
 │  ├─ heatguard-vision/            # shared sensing infrastructure: cv2, mediapipe, ultralytics
 │  │  └─ src/heatguard_vision/
-│  │     ├─ camera/                # FrameSource (webcam / file / RTSP), list_cameras
+│  │     ├─ camera/                # FrameSource (webcam / file / RTSP), list_cameras, RatePacer
 │  │     ├─ person/                # PersonTracker Protocol + YoloByteTrackTracker
+│  │     │                         # (inference_size: frames are never upscaled for YOLO)
 │  │     ├─ pose/                  # PoseEstimator Protocol + MediaPipePoseEstimator
 │  │     ├─ apriltag/              # AprilTagDetector (full frame / head crop), generate.py
 │  │     ├─ identity/              # WorkerRegistry, IdentityResolver, detect_workers()
@@ -120,22 +121,24 @@ HeatGuard/
 │  ├─ heatguard-viz/               # draws onto ndarrays only; no imshow / windows
 │  │  └─ src/heatguard_viz/
 │  │     ├─ options.py             # OverlayOptions
-│  │     ├─ compositor.py          # render(frames, FrameState, options) -> one image
+│  │     ├─ compositor.py          # Compositor(options, Layout).render(frames, SceneState)
 │  │     ├─ mosaic.py              # multi-camera grid
-│  │     ├─ overlays/              # person_box, skeleton, apriltag, worker_label, workload,
-│  │     │                         # work_time, skin_temp, wbgt, risk, fall, hud, panel
+│  │     ├─ overlays/              # camera.py (person_box, skeleton, apriltag, labels, fall, hud)
+│  │     │                         # panel.py (header with site WBGT, worker table)
+│  │     ├─ style.py               # colors, risk gradient, score text ("47", "47*" dummy, "N/A")
 │  │     ├─ text.py, i18n.py       # Pillow multilingual text (en / ko / vi)
 │  │     └─ recorder.py            # VideoSink
 │  │
 │  └─ heatguard-pipeline/          # wiring only, no UI
 │     └─ src/heatguard_pipeline/
+│        ├─ config.py              # SystemConfig: the whole TOML file (config/heatguard.example.toml)
 │        ├─ camera_loop.py         # one camera: track → tags → pose → identity / workload
 │        ├─ system.py              # SystemPipeline: N cameras + shared identity / layers / fusion
 │        ├─ builder.py             # config → objects (which layers / sources / policies)
-│        └─ sinks.py               # WorkerCsvSink (legacy CSV columns), EventStore sink later
+│        └─ sinks.py               # write_sessions_csv (legacy CSV columns + session_id)
 │
 ├─ mvp/                            # standalone demos; cv2.imshow allowed only here
-│  ├─ _viewer.py                   # shared viewer: overlay hotkeys, recording
+│  ├─ _common.py  _draw.py         # DemoOutput (window + recording), simple per-demo drawing
 │  ├─ run_apriltag.py  run_workload.py (--tune: threshold / body-weight sliders, 10 s averages)
 │  ├─ run_work_time.py
 │  ├─ run_skin_temp_dummy.py  run_wbgt_dummy.py   # console tables on a simulated clock
@@ -232,7 +235,7 @@ SystemPipeline (all cameras, periodic)
       ─▶ SkinTempLayer.scores(workers)    (3) dummy
       ─▶ WbgtLayer.scores(workers)        (4) dummy, site-wide value applied to every worker
       ─▶ FusionPolicy.combine(...)        → risk index per worker, 0–100 or UNAVAILABLE
-      ─▶ FrameState ─▶ viz compositor(OverlayOptions) ─▶ one video frame
+      ─▶ SceneState ─▶ viz compositor(OverlayOptions) ─▶ one video frame
 ```
 
 ### 4-2. Score object

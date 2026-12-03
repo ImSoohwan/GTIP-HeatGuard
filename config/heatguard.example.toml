@@ -1,0 +1,111 @@
+# HeatGuard system configuration (example).
+#
+# Copy to config/heatguard.toml (git-ignored) and edit, or point HEATGUARD_CONFIG at another file.
+# Every key is optional; omitted keys keep the defaults shown here. Unknown keys are errors.
+# Relative paths: models are looked up in HEATGUARD_MODELS_DIR, outputs go to HEATGUARD_OUTPUT_DIR.
+
+# --------------------------------------------------------------------------- cameras
+# source: webcam index (0, 1, ...), a video file path, or an rtsp:// URL.
+[[cameras]]
+camera_id = "cam-0"
+source = 0
+name = "Camera 0"
+# width = 1920        # requested webcam resolution (bigger frames: tags readable from farther)
+# height = 1080
+
+# [[cameras]]
+# camera_id = "cam-1"
+# source = "rtsp://127.0.0.1:8554/cam1"
+# name = "Gate"
+
+# --------------------------------------------------------------------------- analysis
+[analysis]
+rate_hz = 6.0           # analyses per second per camera; workload thresholds are tuned for 6 Hz
+every_frame = false     # video files only: analyze at video time (reproducible, not real time)
+sensor_poll_s = 1.0     # how often the skin-temperature and WBGT sources are read
+
+# --------------------------------------------------------------------------- vision
+[person]
+model = "yolo11n.pt"
+confidence = 0.3
+image_size = 960        # YOLO input (longest side)
+upscale_small_frames = false  # true: enlarge smaller frames to image_size (+~5% far persons, ~2x time)
+
+[pose]
+model = "pose_landmarker_lite.task"
+
+[apriltag]
+family = "tag36h11"     # tag36h11 | tag36h10 | tag25h9 | tag16h5
+
+# --------------------------------------------------------------------------- identity
+[identity]
+bind_votes = 2          # tag reads needed to bind a person to a worker
+session_gap_min = 15.0  # absence from all cameras that starts a new work session
+unknown_tags = "accept" # "accept": tag N -> W-00N; "ignore": only the tags listed below count
+
+# Optional overrides, e.g. a replacement helmet tag for the same worker:
+# [[identity.workers]]
+# tag_id = 7
+# worker_id = "W-002"
+
+# --------------------------------------------------------------------------- layers
+[workload.thresholds]   # intensity in body heights per second (tune with mvp/run_workload.py --tune)
+light_moderate = 0.08
+moderate_heavy = 0.20
+
+[workload.motion]
+body_weight = 0.2       # weight of whole-body movement vs. limb movement (0-1)
+
+[work_time]
+max_credit_gap_s = 1.0
+
+# Skin-temperature deviation (thermal camera) and WBGT (ESP32 station) are not integrated yet.
+# source = "none"  -> the layer is UNAVAILABLE, and so is the fused risk index.
+# source = "dummy" -> deterministic dummy values, always shown as DUMMY. For demos only.
+[skin_temp]
+source = "none"
+
+[wbgt]
+source = "none"
+
+# --------------------------------------------------------------------------- scoring
+# Provisional rules (team decision 2026-12-03). Replace with evidence-based policies later.
+[scoring.workload]
+policy = "level_table"
+params = { light = 30, moderate = 60, heavy = 90 }
+
+[scoring.work_time]
+policy = "linear_ramp"
+params = { zero_at_s = 0, full_at_s = 7200 }
+
+[scoring.skin_temp]
+policy = "dummy_ramp"
+
+[scoring.wbgt]
+policy = "dummy_ramp"
+
+# Any layer UNAVAILABLE -> risk UNAVAILABLE; any DUMMY input -> risk DUMMY. Weights sum to 1.
+[fusion]
+policy = "weighted_sum_strict"
+weights = { workload = 0.25, work_time = 0.25, skin_temp = 0.25, wbgt = 0.25 }
+
+# --------------------------------------------------------------------------- video
+# What the composited video shows (also: --show / --hide on the command line, hotkeys at runtime).
+[overlay]
+person_box = true
+skeleton = true
+apriltag = true
+worker_label = true
+workload = true
+work_time = true
+skin_temp = false
+wbgt = true
+risk = true
+fall = false
+hud = true
+panel = true
+lang = "en"             # en | ko | vi
+
+[output]
+# record = "system.mp4"     # composited video
+# csv = "work_time.csv"     # per-session work times, written when the run ends

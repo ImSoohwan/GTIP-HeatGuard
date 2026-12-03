@@ -8,6 +8,7 @@ import numpy as np
 
 from heatguard_core import RuntimePaths
 from heatguard_vision.camera import CameraConfig
+from heatguard_vision.camera import RatePacer as RatePacer  # re-exported for the demos
 
 
 def parse_source(value: str) -> int | str:
@@ -38,29 +39,6 @@ def camera_config(args: argparse.Namespace) -> CameraConfig:
 
 def runtime_paths() -> RuntimePaths:
     return RuntimePaths.from_env()
-
-
-class RatePacer:
-    """Lets through at most ``rate_hz`` frames per second of frame time (legacy behavior)."""
-
-    def __init__(self, rate_hz: float) -> None:
-        self._period = 1.0 / rate_hz
-        self._last: float | None = None
-        self._intervals: list[float] = []
-
-    def accept(self, t: float) -> bool:
-        if self._last is not None and t - self._last < self._period * 0.95:
-            return False
-        if self._last is not None:
-            self._intervals = (self._intervals + [t - self._last])[-18:]
-        self._last = t
-        return True
-
-    @property
-    def effective_hz(self) -> float:
-        if not self._intervals:
-            return 0.0
-        return len(self._intervals) / sum(self._intervals)
 
 
 class DemoOutput:

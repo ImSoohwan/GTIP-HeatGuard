@@ -6,6 +6,7 @@ from heatguard_vision.person.tracker import (
     PersonTracker,
     PersonTrackerConfig,
     YoloPersonTracker,
+    inference_size,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "PersonTracker",
     "PersonTrackerConfig",
     "YoloPersonTracker",
+    "inference_size",
 ]

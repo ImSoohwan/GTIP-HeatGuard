@@ -61,3 +61,12 @@ def test_open_source_picks_reader(video: Path) -> None:
 def test_missing_file_fails_loudly(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         FileFrameReader(CameraConfig("x", str(tmp_path / "none.mp4"), realtime=False))
+
+
+def test_yolo_input_is_never_larger_than_the_frame() -> None:
+    from heatguard_vision.person import inference_size
+
+    assert inference_size((480, 640, 3), 960) == 640
+    assert inference_size((1080, 1920, 3), 960) == 960
+    assert inference_size((470, 630, 3), 960) == 640  # rounded up to the stride
+    assert inference_size((480, 640, 3), 960, upscale=True) == 960
