@@ -1,6 +1,7 @@
 """End-to-end pipeline with fake tracker / pose / frame source (no models, no camera)."""
 
 import csv
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import pytest
 from heatguard_core import (
     BBox,
     ConfigError,
+    Detection,
     FakeClock,
     Keypoints,
     LayerName,
@@ -20,6 +22,7 @@ from heatguard_core import (
 )
 from heatguard_pipeline import (
     CSV_HEADER,
+    AnalysisConfig,
     CameraAnalyzer,
     Models,
     SharedState,
@@ -37,9 +40,10 @@ from heatguard_risk.layers.work_time import SessionTime, WorkTimeLayer
 from heatguard_risk.layers.workload import WorkloadLayer
 from heatguard_vision.apriltag import AprilTagDetector, render_tag
 from heatguard_vision.camera import CameraConfig, Frame
+from heatguard_vision.fall import FallConfig
 from heatguard_vision.identity import IdentityResolver
 from heatguard_vision.person import PersonTrack
-from heatguard_viz import Compositor, Layout
+from heatguard_viz import Compositor, Layout, OverlayOptions
 
 REPO = Path(__file__).resolve().parents[3]
 BOX = BBox(100, 100, 200, 400)
@@ -71,6 +75,11 @@ class FakePose:
         pass
 
 
+class FakeFall:
+    def detect(self, image: np.ndarray) -> list[Detection]:
+        return [Detection(None, 0, 0.9, (90, 300, 260, 400)), Detection(None, 1, 0.8, (0, 0, 5, 5))]
+
+
 class FakeSource:
     def __init__(self, camera: CameraConfig, frames: int, tag_id: int) -> None:
         self.camera_id = camera.camera_id
@@ -96,7 +105,11 @@ class FakeSource:
 
 
 def make_system(
-    frames: int = 60, dummy: bool = False, cameras: int = 1, tags: tuple[int, ...] = (5, 5)
+    frames: int = 60,
+    dummy: bool = False,
+    cameras: int = 1,
+    tags: tuple[int, ...] = (5, 5),
+    fall: bool = False,
 ) -> SystemPipeline:
     clock = FakeClock(start_utc=datetime(2026, 12, 3, tzinfo=UTC))
     workload = WorkloadLayer(clock=clock)
@@ -116,7 +129,9 @@ def make_system(
         clock=clock,
         open_source=lambda cam: FakeSource(cam, frames, tags[int(cam.camera_id[-1])]),
         make_analyzer=lambda cam_id: CameraAnalyzer(
-            cam_id, Models(FakeTracker(), AprilTagDetector(), FakePose()), shared
+            cam_id,
+            Models(FakeTracker(), AprilTagDetector(), FakePose(), FakeFall() if fall else None),
+            shared,
         ),
         rate_hz=RATE,
         sensor_poll_s=1.0,
@@ -177,6 +192,21 @@ def test_same_tag_on_two_cameras_is_one_worker() -> None:
     assert w.total_work_seconds <= 5.0  # time is credited once, not once per camera
 
 
+def test_fall_boxes_reach_the_scene_and_the_video() -> None:
+    off = make_system(frames=6)
+    run(off)
+    assert off.snapshot()[0].cameras[0].falls == ()
+    system = make_system(frames=6, fall=True)
+    run(system)
+    scene, frames = system.snapshot()
+    (cam,) = scene.cameras
+    assert [d.class_id for d in cam.falls] == [0]  # the non-fall class is dropped
+    options = OverlayOptions(fall=True, lang="ko")
+    with_box = Compositor(options).render(frames, scene)
+    without = Compositor(replace(options, fall=False)).render(frames, scene)
+    assert not np.array_equal(with_box, without)
+
+
 def test_camera_errors_are_reported_not_raised() -> None:
     system = make_system()
     system._workers[0]._make_analyzer = lambda cam_id: 1 / 0  # type: ignore[attr-defined]
@@ -193,6 +223,8 @@ def test_example_config_loads() -> None:
     assert [c.camera_id for c in config.cameras] == ["cam-0"]
     assert config.skin_temp.source == "none" and config.wbgt.source == "none"
     assert config.scoring.workload.params == {"light": 30, "moderate": 60, "heavy": 90}
+    assert config.fall == FallConfig() and not config.analysis.fall_detection
+    assert config.apriltag.head_fraction == 0.4
 
 
 def test_config_errors_name_the_key(tmp_path: Path) -> None:
@@ -210,12 +242,14 @@ def test_config_errors_name_the_key(tmp_path: Path) -> None:
 def test_builder_checks(tmp_path: Path) -> None:
     paths = RuntimePaths(tmp_path / "models", tmp_path / "c.toml", tmp_path / "out")
     assert len(check_models(SystemConfig(), paths)) == 2
+    with_fall = SystemConfig(analysis=AnalysisConfig(fall_detection=True))
+    assert any("fall model" in m for m in check_models(with_fall, paths))
     webcam = SystemConfig(cameras=(CameraConfig("cam-0", 0),))
     with pytest.raises(ValueError, match="every_frame"):
         build_system(
             SystemConfig(
                 cameras=webcam.cameras,
-                analysis=__import__("heatguard_pipeline").AnalysisConfig(every_frame=True),
+                analysis=AnalysisConfig(every_frame=True),
             ),
             paths,
         )

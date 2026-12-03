@@ -5,6 +5,7 @@
     uv run python mvp/run_system.py --source clip.mp4 --every-frame --dummy-sensors \\
         --no-window --record system.mp4 --csv work_time.csv
     uv run python mvp/run_system.py --show skin_temp --hide skeleton --lang ko
+    uv run python mvp/run_system.py --fall                           # + raw fall-model boxes
 
 Without a config file the built-in defaults are used (webcam 0 unless --source is given).
 Keys: 1-0 toggle overlays, u HUD, p panel, l language, h help, q / Esc quit.
@@ -48,6 +49,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--every-frame", action="store_true", help="video files at video time")
     p.add_argument("--rate", type=float, help="analysis rate in Hz")
     p.add_argument("--dummy-sensors", action="store_true", help="dummy skin temp + WBGT (demo)")
+    p.add_argument("--fall", action="store_true", help="run the fall model and show its boxes")
     p.add_argument("--show", default="", help="comma-separated overlays to turn on ('all' ok)")
     p.add_argument("--hide", default="", help="comma-separated overlays to turn off")
     p.add_argument("--lang", choices=["en", "ko", "vi"])
@@ -79,7 +81,11 @@ def load_config(args: argparse.Namespace) -> SystemConfig:
         analysis = replace(analysis, every_frame=True)
     if args.rate:
         analysis = replace(analysis, rate_hz=args.rate)
-    overlay = config.overlay.with_overlays(args.show.split(","), args.hide.split(","))
+    overlay = config.overlay
+    if args.fall:
+        analysis = replace(analysis, fall_detection=True)
+        overlay = replace(overlay, fall=True)
+    overlay = overlay.with_overlays(args.show.split(","), args.hide.split(","))
     if args.lang:
         overlay = replace(overlay, lang=args.lang)
     config = replace(config, analysis=analysis, overlay=overlay)

@@ -4,6 +4,7 @@ Order of one tick (see docs/MIGRATION_PLAN.md §4-1):
 
 1. person tracking, head tags, poses      - per camera, in parallel with other cameras
 2. identity -> workload -> work-time ledger - shared state, under ``shared_lock``
+3. fall model (optional)                    - per camera; drawn only, never confirmed here
 
 Step 2 is cheap; holding one lock for it keeps identity events and work-time crediting of all
 cameras in a consistent order.
@@ -15,11 +16,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from heatguard_core import CameraId, HealthState, Keypoints, TrackState
+from heatguard_core import CameraId, Detection, HealthState, Keypoints, TrackState
 from heatguard_risk.layers.work_time import WorkTimeLayer
 from heatguard_risk.layers.workload import PersonPose, WorkloadLayer
 from heatguard_vision.apriltag import AprilTagDetector
 from heatguard_vision.camera import CameraConfig, FrameSource, RatePacer
+from heatguard_vision.fall import FallModel, fall_detections
 from heatguard_vision.identity import IdentityResolver, identify_persons
 from heatguard_vision.person import PersonTracker
 from heatguard_vision.pose import PoseEstimator
@@ -33,6 +35,13 @@ class CameraResult:
     t: float
     image: np.ndarray
     tracks: tuple[TrackState, ...]
+    falls: tuple[Detection, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class FrameAnalysis:
+    tracks: tuple[TrackState, ...]
+    falls: tuple[Detection, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +61,9 @@ class Models:
     tracker: PersonTracker
     tags: AprilTagDetector
     pose: PoseEstimator
+    fall: FallModel | None = None
+    """Optional; ``None`` = fall detection off."""
+    fall_class_id: int = 0
 
 
 class CameraAnalyzer:
@@ -62,7 +74,7 @@ class CameraAnalyzer:
         self._models = models
         self._shared = shared
 
-    def analyze(self, image: np.ndarray, t: float) -> tuple[TrackState, ...]:
+    def analyze(self, image: np.ndarray, t: float) -> FrameAnalysis:
         m, cam = self._models, self.camera_id
         persons = m.tracker.track(image)
         observations, tags = identify_persons(image, persons, m.tags)
@@ -92,7 +104,10 @@ class CameraAnalyzer:
                     intensity=sample.intensity,
                 )
             )
-        return tuple(tracks)
+        falls: tuple[Detection, ...] = ()
+        if m.fall is not None:
+            falls = tuple(fall_detections(m.fall.detect(image), m.fall_class_id))
+        return FrameAnalysis(tuple(tracks), falls)
 
     def close(self) -> None:
         close = getattr(self._models.pose, "close", None)
@@ -150,8 +165,10 @@ class CameraWorker(threading.Thread):
                     continue
                 if not self.pacer.accept(frame.t):
                     continue
-                tracks = analyzer.analyze(frame.image, frame.t)
-                self._on_result(CameraResult(self.camera.camera_id, frame.t, frame.image, tracks))
+                out = analyzer.analyze(frame.image, frame.t)
+                self._on_result(
+                    CameraResult(self.camera.camera_id, frame.t, frame.image, out.tracks, out.falls)
+                )
         except Exception as e:  # reported on screen and in the summary; other cameras go on
             self.error = f"{type(e).__name__}: {e}"
         finally:

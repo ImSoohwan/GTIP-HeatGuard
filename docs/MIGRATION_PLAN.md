@@ -60,7 +60,7 @@
 
 | File | What it does | Disposition |
 |---|---|---|
-| `detect_fall.py` | `FallDetector` (YOLOv8, 2 classes, tkinter popup, image/webcam/file modes, drawing) | **Minimal adapter only** → `heatguard_vision/fall/` (`FallModel` Protocol + ultralytics impl, same shape as Shaun's `Detection`). Confirmation logic and alerting are **not** re-implemented (Shaun's worker owns them). Used for the `fall` overlay |
+| `detect_fall.py` | `FallDetector` (YOLOv8, 2 classes, tkinter popup, image/webcam/file modes, drawing) | **Minimal adapter only** → `heatguard_vision/fall/` (`FallModel` Protocol + ultralytics impl, same shape as Shaun's `Detection`). Confirmation logic and alerting are **not** re-implemented (Shaun's worker owns them). Used for the `fall` overlay. Default weights = legacy default `mixed_100_epoch_09072026.pt`, conf 0.75; off unless `[analysis] fall_detection` / `--fall` |
 | `fall_monitor.py` | Periodic check + Discord alert thread | Not ported (Shaun's EventStore / push replaces it) |
 | `discord_notification.py` | Discord webhook | **Must not be ported** — contains hard-coded webhook URLs (secrets). See §9 |
 | `webcam_stream.py` | `cv2.VideoCapture` wrapper | Absorbed into `heatguard_vision/camera/` |

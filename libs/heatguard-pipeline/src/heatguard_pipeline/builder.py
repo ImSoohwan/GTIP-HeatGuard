@@ -16,6 +16,7 @@ from heatguard_risk.layers.workload import WorkloadLayer
 from heatguard_risk.policies import build_policy
 from heatguard_vision.apriltag import AprilTagDetector
 from heatguard_vision.camera import CameraConfig, FrameSource, is_file_source, open_source
+from heatguard_vision.fall import YoloFallModel
 from heatguard_vision.identity import IdentityResolver
 from heatguard_vision.models import resolve_model
 from heatguard_vision.person import YoloPersonTracker
@@ -29,6 +30,12 @@ def check_models(config: SystemConfig, paths: RuntimePaths) -> list[str]:
         path = resolve_model(name, paths.models_dir)
         if not path.is_file():
             missing.append(f"{what} model not found: {path} (run scripts/fetch_models.py)")
+    if config.analysis.fall_detection:
+        path = resolve_model(config.fall.model, paths.models_dir)
+        if not path.is_file():
+            missing.append(
+                f"fall model not found: {path} (not public: copy the weights into the models dir)"
+            )
     return missing
 
 
@@ -70,12 +77,16 @@ def build_system(
 
     person_model = resolve_model(config.person.model, paths.models_dir)
     pose_model = resolve_model(config.pose.model, paths.models_dir)
+    fall_model = resolve_model(config.fall.model, paths.models_dir)
+    use_fall = config.analysis.fall_detection
 
     def make_analyzer(camera_id: CameraId) -> CameraAnalyzer:
         models = Models(
             tracker=YoloPersonTracker(person_model, config.person),
             tags=AprilTagDetector(config.apriltag),
             pose=MediaPipePoseEstimator(pose_model, config.pose),
+            fall=YoloFallModel(fall_model, config.fall) if use_fall else None,
+            fall_class_id=config.fall.fall_class_id,
         )
         return CameraAnalyzer(camera_id, models, shared)
 

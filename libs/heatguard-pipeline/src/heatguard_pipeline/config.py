@@ -17,6 +17,7 @@ from heatguard_risk.layers.workload import WorkloadConfig
 from heatguard_risk.scoring import PolicySpec
 from heatguard_vision.apriltag import AprilTagConfig
 from heatguard_vision.camera import CameraConfig
+from heatguard_vision.fall import FallConfig
 from heatguard_vision.identity import IdentityConfig
 from heatguard_vision.person import PersonTrackerConfig
 from heatguard_vision.pose import PoseConfig
@@ -31,6 +32,8 @@ class AnalysisConfig:
     """Video files only: analyze at video time, independent of machine speed (reproducible)."""
     sensor_poll_s: float = 1.0
     """How often the skin-temperature and WBGT sources are polled."""
+    fall_detection: bool = False
+    """Run the fall model on every analyzed frame (overlay only; ~2x slower on CPU)."""
 
     def __post_init__(self) -> None:
         if self.rate_hz <= 0 or self.sensor_poll_s <= 0:
@@ -60,6 +63,7 @@ class SystemConfig:
     person: PersonTrackerConfig = field(default_factory=PersonTrackerConfig)
     pose: PoseConfig = field(default_factory=PoseConfig)
     apriltag: AprilTagConfig = field(default_factory=AprilTagConfig)
+    fall: FallConfig = field(default_factory=FallConfig)
     identity: IdentityConfig = field(default_factory=IdentityConfig)
     workload: WorkloadConfig = field(default_factory=WorkloadConfig)
     work_time: WorkTimeConfig = field(default_factory=WorkTimeConfig)

@@ -137,7 +137,7 @@ class SystemPipeline:
         observed_at = self.clock.to_utc(now)
         s = self.shared
         with s.lock:
-            presence = s.resolver.presence(now)
+            presence = sorted(s.resolver.presence(now), key=lambda p: p.worker_id)
         self._poll_sensors(now, [p.worker_id for p in presence if p.visible])
 
         workers = []
@@ -181,6 +181,7 @@ class SystemPipeline:
                     analysis_hz=worker.pacer.effective_hz,
                     target_hz=self.rate_hz,
                     tracks=() if result is None else result.tracks,
+                    falls=() if result is None else result.falls,
                 )
             )
             if result is not None:

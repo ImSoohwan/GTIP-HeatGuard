@@ -44,3 +44,17 @@ def test_missing_model_raises(tmp_path: Path) -> None:
 
     with pytest.raises(FileNotFoundError, match="fetch_models"):
         YoloPersonTracker(tmp_path / "missing.pt")
+
+
+def test_fall_model_runs_on_blank_frame() -> None:
+    from heatguard_vision.fall import FallConfig, YoloFallModel
+
+    model = YoloFallModel(model_path(FallConfig().model))
+    assert model.detect_falls(np.zeros((480, 640, 3), np.uint8)) == []
+
+
+def test_missing_fall_model_raises(tmp_path: Path) -> None:
+    from heatguard_vision.fall import YoloFallModel
+
+    with pytest.raises(FileNotFoundError, match="fall model not found"):
+        YoloFallModel(tmp_path / "missing.pt")

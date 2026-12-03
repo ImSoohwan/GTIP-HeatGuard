@@ -23,6 +23,7 @@ name = "Camera 0"
 rate_hz = 6.0           # analyses per second per camera; workload thresholds are tuned for 6 Hz
 every_frame = false     # video files only: analyze at video time (reproducible, not real time)
 sensor_poll_s = 1.0     # how often the skin-temperature and WBGT sources are read
+fall_detection = false  # run the fall model too (raw boxes for the 'fall' overlay; no alerts)
 
 # --------------------------------------------------------------------------- vision
 [person]
@@ -36,6 +37,14 @@ model = "pose_landmarker_lite.task"
 
 [apriltag]
 family = "tag36h11"     # tag36h11 | tag36h10 | tag25h9 | tag16h5
+head_fraction = 0.4     # tags are searched in the top 40% of a person box (helmet); 0.7 adds back tags
+
+# Fall model (weights not public: copy into the models folder). Confirmation over time and
+# alerting are done by the dashboard worker, not here.
+[fall]
+model = "mixed_100_epoch_09072026.pt"
+confidence = 0.75
+fall_class_id = 0
 
 # --------------------------------------------------------------------------- identity
 [identity]

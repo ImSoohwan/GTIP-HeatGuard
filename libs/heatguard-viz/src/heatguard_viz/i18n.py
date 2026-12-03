@@ -14,6 +14,7 @@ _S: dict[str, dict[str, str]] = {
     "na": {"en": "N/A", "ko": "N/A", "vi": "N/A"},
     "dummy": {"en": "DUMMY", "ko": "더미", "vi": "GIẢ LẬP"},
     "risk": {"en": "Risk", "ko": "위험", "vi": "Nguy cơ"},
+    "fall": {"en": "FALL", "ko": "낙상", "vi": "NGÃ"},
     "skin": {"en": "Skin", "ko": "피부", "vi": "Da"},
     "worker": {"en": "Worker", "ko": "작업자", "vi": "Công nhân"},
     "where": {"en": "Where", "ko": "위치", "vi": "Vị trí"},

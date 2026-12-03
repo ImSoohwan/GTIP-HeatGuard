@@ -5,6 +5,7 @@ from heatguard_pipeline.camera_loop import (
     CameraAnalyzer,
     CameraResult,
     CameraWorker,
+    FrameAnalysis,
     Models,
     SharedState,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "CameraResult",
     "CameraStatus",
     "CameraWorker",
+    "FrameAnalysis",
     "Models",
     "OutputConfig",
     "ScoringConfig",

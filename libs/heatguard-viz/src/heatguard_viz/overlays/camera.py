@@ -63,12 +63,14 @@ def draw_tags(image: np.ndarray, track: TrackState) -> None:
         cv2.polylines(image, [tag.corners.astype(np.int32)], True, TAG, thick)
 
 
-def draw_falls(image: np.ndarray, camera: CameraState) -> None:
-    _, thick = _scale(image)
+def draw_falls(image: np.ndarray, camera: CameraState, lang: Language = "en") -> None:
+    """Raw per-frame fall-model boxes (not confirmed events)."""
+    size, thick = _scale(image)
+    label = tr(lang, "fall")
     for det in camera.falls:
         x1, y1, x2, y2 = det.box
         cv2.rectangle(image, (x1, y1), (x2, y2), FALL, thick + 1)
-        put_text(image, f"FALL {det.confidence:.2f}", x1, y2, "en", _scale(image)[0], BLACK, FALL)
+        put_text(image, f"{label} {det.confidence:.2f}", x1, y2, lang, size, BLACK, FALL)
 
 
 def _layer_score(worker: WorkerState, layer: str, lang: Language) -> str:
@@ -156,7 +158,7 @@ def draw_camera(
         if options.apriltag:
             draw_tags(out, track)
     if options.fall:
-        draw_falls(out, camera)
+        draw_falls(out, camera, options.lang)
     for track in camera.tracks:
         worker = workers.get(track.worker_id) if track.worker_id else None
         draw_labels(out, track, worker, options)
