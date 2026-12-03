@@ -84,7 +84,11 @@ HeatGuard/
 │  │     ├─ types.py               # WorkerId, CameraId, TrackKey, BBox, Keypoints, TagRead
 │  │     ├─ layers.py              # LayerName (StrEnum), LayerScore, ScoreStatus
 │  │     ├─ workload.py            # WorkloadLevel (StrEnum: LIGHT / MODERATE / HEAVY)
-│  │     ├─ health.py              # SourceHealth (same shape as Shaun's)
+│  │     ├─ health.py              # SourceHealth (Shaun's fields + `simulated`)
+│  │     ├─ identity.py            # WorkerDetection (dashboard contract)
+│  │     ├─ detections.py          # Detection (same shape as Shaun's)
+│  │     ├─ pose.py                # Joint order, SKELETON, Keypoints
+│  │     ├─ env.py                 # RuntimePaths from env vars / .env
 │  │     ├─ scene.py               # FrameState / WorkerState: full state of one tick (viz input)
 │  │     ├─ clock.py               # Clock Protocol (monotonic + UTC), FakeClock
 │  │     └─ config.py              # TOML loading + validation
@@ -306,8 +310,8 @@ class FusionPolicy(Protocol):
 - `WeightedSumStrict` (current): `risk = Σ wᵢ·scoreᵢ`, `wᵢ ∈ [0, 1]`, `Σ wᵢ = 1` (validated at load).
 - Provisional weights: 0.25 each, in config.
 - **Any layer UNAVAILABLE → risk index UNAVAILABLE**, listing the missing layers.
-- If any input is DUMMY, the result is computed but flagged `contains_dummy = True` (shown on
-  video and passed to the dashboard).
+- If any input is DUMMY, the result is computed but its status is `DUMMY` (shown on video and
+  passed to the dashboard).
 - Consequence: with dummy sources off (default), the risk index stays UNAVAILABLE until the WBGT
   and thermal hardware exists. Turn dummies on for demos.
 - Not decided yet (team discussion): weight renormalization when a layer is missing, and an

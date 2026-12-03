@@ -56,6 +56,15 @@ exclude = ["*.md"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
 
+[tool.ruff.lint.isort]
+known-first-party = [
+    "heatguard_core",
+    "heatguard_vision",
+    "heatguard_risk",
+    "heatguard_viz",
+    "heatguard_pipeline",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["libs"]
 addopts = "--import-mode=importlib"
