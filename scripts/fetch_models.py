@@ -8,7 +8,9 @@ The fall-detection weights are not public; copy them into the models folder manu
 
 import argparse
 import shutil
+import ssl
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -28,9 +30,30 @@ MODELS: dict[str, str] = {
 def download(url: str, target: Path) -> None:
     partial = target.with_suffix(target.suffix + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": "heatguard-fetch-models"})
-    with urllib.request.urlopen(request, timeout=60) as response, partial.open("wb") as out:
-        shutil.copyfileobj(response, out)
+    context = _ssl_context()
+    for attempt in range(3):
+        try:
+            with (
+                urllib.request.urlopen(request, timeout=60, context=context) as response,
+                partial.open("wb") as out,
+            ):
+                shutil.copyfileobj(response, out)
+            break
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(2)
     partial.replace(target)
+
+
+def _ssl_context() -> ssl.SSLContext:
+    """certifi's CA bundle when available: some Windows Python installs lack intermediate CAs
+    and intermittently fail on GitHub release downloads (CERTIFICATE_VERIFY_FAILED)."""
+    try:
+        import certifi
+    except ImportError:
+        return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
 
 
 def main() -> int:

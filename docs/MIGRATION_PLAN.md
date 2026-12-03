@@ -343,7 +343,7 @@ class FusionPolicy(Protocol):
   recognized across cameras. (Shaun's pattern is one worker process per camera; revisit when
   merging into `apps/worker`.)
 - **Contract with Shaun**: `WorkerDetection`, `WorkloadObservation`, `LayerScore` as in
-  `INTEGRATION_CONTRACT.md` §3 (to be updated with `status`, `policy_id`, `session_id`).
+  `INTEGRATION_CONTRACT.md` §3 (with `status`, `policy_id`, `session_id`; requested dashboard changes in §5).
   `detect_workers(frame, camera_id) -> list[WorkerDetection]` is a method of the stateful
   identity service (tracking and tag voting keep state).
 
