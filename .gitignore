@@ -1,0 +1,32 @@
+# legacy reference code (read-only, not part of the repo)
+old/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# models, data, media
+models/
+*.pt
+*.onnx
+*.task
+*.mp4
+*.avi
+datasets/
+runs/
+var/
+recordings/
+
+# local config / secrets
+.env
+config/heatguard.toml
+.claude/settings.local.json
+
+# local-only notes (Korean, not shared)
+CLAUDE.md
+docs/PROJECT_CONTEXT.md

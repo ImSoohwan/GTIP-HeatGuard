@@ -1,0 +1,64 @@
+[project]
+name = "heatguard"
+version = "0.1.0"
+description = "HeatGuard: heat-stroke early warning for outdoor workers (CV side)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "heatguard-core",
+    "heatguard-vision",
+    "heatguard-risk",
+    "heatguard-viz",
+    "heatguard-pipeline",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+# The root is a virtual project: it only ties the workspace packages together.
+package = false
+# mediapipe needs opencv-contrib-python and ultralytics needs opencv-python.
+# Both ship the same `cv2` module and must never be installed together, so the
+# plain opencv-python requirement is disabled here; contrib provides cv2 + aruco.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
+
+[tool.uv.workspace]
+members = ["libs/*"]
+
+[tool.uv.sources]
+heatguard-core = { workspace = true }
+heatguard-vision = { workspace = true }
+heatguard-risk = { workspace = true }
+heatguard-viz = { workspace = true }
+heatguard-pipeline = { workspace = true }
+# CPU-only torch on Windows/Linux (macOS wheels on PyPI are CPU-only already).
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["old"]
+
+[tool.ruff.format]
+# Code samples in docs are illustrative (aligned comments); do not reformat them.
+exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["libs"]
+addopts = "--import-mode=importlib"
+markers = [
+    "models: needs downloaded model files (skipped when they are missing)",
+]
