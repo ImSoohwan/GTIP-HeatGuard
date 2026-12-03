@@ -30,7 +30,10 @@ dataclasses, `Protocol` injection). What the dashboard needs from it is describe
 
 **No simulated values for real sensors.** A sensor layer without a source is `UNAVAILABLE`, and
 so is the fused index. Dummy data is used only when the config says `source = "dummy"`; every
-such value carries status `DUMMY` and is shown with a `*` / "DUMMY" badge.
+such value carries status `DUMMY` and is shown with a `*` / "DUMMY" badge. Skin temperature is a
+deviation from the *other* workers, so it needs two workers in view; only for demos with the dummy
+source, `--dummy-sensors` compares a lone worker with a fixed baseline instead
+(`[skin_temp] dummy_solo_baseline_c`).
 
 ## Layout
 

@@ -48,7 +48,12 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument("--every-frame", action="store_true", help="video files at video time")
     p.add_argument("--rate", type=float, help="analysis rate in Hz")
-    p.add_argument("--dummy-sensors", action="store_true", help="dummy skin temp + WBGT (demo)")
+    p.add_argument(
+        "--dummy-sensors",
+        action="store_true",
+        help="dummy skin temp + WBGT (demo); a lone worker's skin temp is compared with a fixed "
+        "baseline so one person is enough",
+    )
     p.add_argument("--fall", action="store_true", help="run the fall model and show its boxes")
     p.add_argument("--show", default="", help="comma-separated overlays to turn on ('all' ok)")
     p.add_argument("--hide", default="", help="comma-separated overlays to turn off")
@@ -92,7 +97,15 @@ def load_config(args: argparse.Namespace) -> SystemConfig:
     if args.dummy_sensors:
         config = replace(
             config,
-            skin_temp=replace(config.skin_temp, source="dummy"),
+            skin_temp=replace(
+                config.skin_temp,
+                source="dummy",
+                dummy_solo_baseline_c=(
+                    config.skin_temp.dummy_solo_baseline_c
+                    if config.skin_temp.dummy_solo_baseline_c is not None
+                    else config.skin_temp.dummy.base_c
+                ),
+            ),
             wbgt=replace(config.wbgt, source="dummy"),
         )
     record = args.record or _output(config.output.record, paths.output_dir)

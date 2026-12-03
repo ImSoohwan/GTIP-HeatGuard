@@ -68,6 +68,29 @@ def test_skin_temp_needs_a_comparison_group() -> None:
     assert s.status is ScoreStatus.UNAVAILABLE and s.reason == "fewer than 2 workers measured"
 
 
+def test_dummy_solo_baseline_scores_one_worker() -> None:
+    layer = dummy_skin(dummy_solo_baseline_c=34.0)
+    layer.update(["W-001"], 0.0)
+    r = layer.reading("W-001", 0.0)
+    assert r is not None and r.vs_baseline and r.deviation_c == pytest.approx(r.temp_c - 34.0)
+    s = layer.score("W-001", 0.0)
+    assert s.status is ScoreStatus.DUMMY and s.score is not None and "baseline" in (s.reason or "")
+    # with a comparison group the baseline is not used
+    layer.update(WORKERS, 1.0)
+    r2 = layer.reading("W-001", 1.0)
+    assert r2 is not None and not r2.vs_baseline and layer.score("W-001", 1.0).reason is None
+
+
+def test_solo_baseline_is_rejected_for_real_sources() -> None:
+    with pytest.raises(ValueError, match="dummy"):
+        SkinTempConfig(source="none", dummy_solo_baseline_c=34.0)
+    # an injected real source ignores the baseline even if configured
+    config = SkinTempConfig(source="dummy", dummy_solo_baseline_c=34.0)
+    layer = SkinTempLayer(config, source=FixedSkinSource({"W-001": 35.0}), clock=FakeClock())
+    layer.update(["W-001"], 0.0)
+    assert layer.score("W-001", 0.0).status is ScoreStatus.UNAVAILABLE
+
+
 def test_skin_temp_reading_goes_stale() -> None:
     layer = dummy_skin(stale_s=10.0)
     layer.update(WORKERS, 0.0)

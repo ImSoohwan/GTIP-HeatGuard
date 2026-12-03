@@ -73,6 +73,8 @@ max_credit_gap_s = 1.0
 # source = "dummy" -> deterministic dummy values, always shown as DUMMY. For demos only.
 [skin_temp]
 source = "none"
+# dummy_solo_baseline_c = 34.0  # dummy only: one worker is compared with this fixed value
+#                               # (normally >= 2 workers are needed; --dummy-sensors sets it)
 
 [wbgt]
 source = "none"

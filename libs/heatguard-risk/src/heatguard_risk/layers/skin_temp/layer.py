@@ -3,6 +3,10 @@
 The thermal camera (FLIR Lepton 3.5) is not integrated yet; only ``source = "none"`` (the layer
 is UNAVAILABLE) and ``source = "dummy"`` exist. The relative deviation needs a comparison group:
 with fewer than ``min_workers`` measured workers the score is UNAVAILABLE.
+
+Demo exception: with the dummy source only, ``dummy_solo_baseline_c`` lets a lone worker be
+compared with a fixed baseline instead, so a one-person demo shows a (DUMMY) score. It is
+rejected for any other source, so real measurements always use the comparison group.
 """
 
 import threading
@@ -36,10 +40,15 @@ class SkinTempConfig:
     min_workers: int = 2
     """Workers measured at the same time needed for a relative deviation."""
     dummy: DummySkinTempConfig = field(default_factory=DummySkinTempConfig)
+    dummy_solo_baseline_c: float | None = None
+    """Dummy source only (demos): with fewer than ``min_workers`` workers, deviation = temperature
+    minus this fixed value instead of UNAVAILABLE. ``None`` = off."""
 
     def __post_init__(self) -> None:
         if self.stale_s <= 0 or self.min_workers < 2:
             raise ValueError("stale_s must be positive and min_workers at least 2")
+        if self.dummy_solo_baseline_c is not None and self.source != "dummy":
+            raise ValueError('dummy_solo_baseline_c is only allowed with source = "dummy"')
 
 
 def build_skin_temp_source(config: SkinTempConfig) -> SkinTempSource | None:
@@ -55,6 +64,8 @@ class SkinTempReading:
     deviation_c: float | None
     """Temperature minus the mean of the other workers measured at the same time."""
     t: float
+    vs_baseline: bool = False
+    """True when ``deviation_c`` is relative to ``dummy_solo_baseline_c`` (dummy demo)."""
 
 
 class SkinTempLayer:
@@ -94,12 +105,17 @@ class SkinTempLayer:
                 return
             self._status.ok(now)
             enough = len(temps) >= self.config.min_workers
+            baseline = self.config.dummy_solo_baseline_c if self.source.simulated else None
             for worker_id, temp in temps.items():
-                deviation = None
+                deviation, vs_baseline = None, False
                 if enough:
                     others = [v for w, v in temps.items() if w != worker_id]
                     deviation = temp - sum(others) / len(others)
-                self._latest[worker_id] = SkinTempReading(worker_id, temp, deviation, now)
+                elif baseline is not None:
+                    deviation, vs_baseline = temp - baseline, True
+                self._latest[worker_id] = SkinTempReading(
+                    worker_id, temp, deviation, now, vs_baseline
+                )
 
     def reading(self, worker_id: WorkerId, now: float) -> SkinTempReading | None:
         """Latest reading if not older than ``stale_s``."""
@@ -130,6 +146,7 @@ class SkinTempLayer:
             status=ScoreStatus.DUMMY if simulated else ScoreStatus.OK,
             policy_id=self.policy.policy_id,
             observed_at=observed_at,
+            reason="dummy: vs fixed baseline (one worker)" if r.vs_baseline else None,
         )
 
     def health(self, now: float) -> SourceHealth | None:
