@@ -30,3 +30,4 @@ config/heatguard.toml
 # local-only notes (Korean, not shared)
 CLAUDE.md
 docs/PROJECT_CONTEXT.md
+docs/TEST_GUIDE.ko.md

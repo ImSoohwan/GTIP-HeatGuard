@@ -133,16 +133,21 @@ def main() -> int:
     print(f"cameras: {[c.camera_id for c in config.cameras]}  overlays: {config.overlay.enabled()}")
 
     system.start()
+    last_render = 0.0
     try:
         while system.running:
-            if not system.wait_for_update(0.2):
+            updated = system.wait_for_update(0.2)
+            # Without new results (camera lost, still connecting) refresh once a second, so the
+            # HUD can show "No video" instead of a frozen last frame.
+            if not updated and time.monotonic() - last_render < 1.0:
                 if window and cv2.waitKey(1) & 0xFF in (ord("q"), 27):
                     break
                 continue
+            last_render = time.monotonic()
             scene, frames = system.snapshot()
             image = compositor.render(frames, scene, show_help)
             rendered += 1
-            if sink is not None:
+            if sink is not None and updated:
                 sink.write(image, system.now())
             if window:
                 cv2.imshow(TITLE, image)
