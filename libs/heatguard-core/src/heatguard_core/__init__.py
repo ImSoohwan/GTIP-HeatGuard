@@ -5,7 +5,17 @@ from heatguard_core.config import ConfigError, from_mapping, load_toml
 from heatguard_core.detections import Detection
 from heatguard_core.env import RuntimePaths
 from heatguard_core.health import HealthState, SourceHealth
-from heatguard_core.identity import WorkerDetection
+from heatguard_core.identity import (
+    Bound,
+    Discarded,
+    Expired,
+    IdentityEvent,
+    Merged,
+    Released,
+    SessionStarted,
+    WorkerAssignment,
+    WorkerDetection,
+)
 from heatguard_core.layers import LayerName, LayerScore, RiskIndex, ScoreStatus
 from heatguard_core.pose import NUM_JOINTS, SKELETON, Joint, Keypoints
 from heatguard_core.scene import CameraState, SceneState, SiteState, TrackState, WorkerState
@@ -15,6 +25,14 @@ from heatguard_core.workload import WorkloadLevel, WorkloadObservation
 __version__ = "0.1.0"
 
 __all__ = [
+    "WorkerAssignment",
+    "SessionStarted",
+    "Released",
+    "Merged",
+    "IdentityEvent",
+    "Expired",
+    "Discarded",
+    "Bound",
     "NUM_JOINTS",
     "SKELETON",
     "BBox",

@@ -27,7 +27,21 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from heatguard_core import BBox, CameraId, SessionId, TrackKey, WorkerId
+from heatguard_core import (
+    BBox,
+    Bound,
+    CameraId,
+    Discarded,
+    Expired,
+    IdentityEvent,
+    Merged,
+    Released,
+    SessionId,
+    SessionStarted,
+    TrackKey,
+    WorkerAssignment,
+    WorkerId,
+)
 from heatguard_vision.identity.registry import IdentityConfig, WorkerRegistry
 
 # --------------------------------------------------------------------------- inputs / outputs
@@ -41,66 +55,6 @@ class TrackObservation:
     box: BBox
     tag_id: int | None = None
     """Tag read on this person's head in this frame, if any."""
-
-
-@dataclass(frozen=True, slots=True)
-class WorkerAssignment:
-    worker_id: WorkerId
-    session_id: SessionId
-    tag_id: int
-    confidence: float
-    """Share of this track's (decayed) tag votes that agree with ``tag_id``."""
-
-
-@dataclass(frozen=True, slots=True)
-class SessionStarted:
-    worker_id: WorkerId
-    session_id: SessionId
-    t: float
-
-
-@dataclass(frozen=True, slots=True)
-class Bound:
-    """``track`` now belongs to the worker. Pending time since ``since_t`` belongs to it too."""
-
-    track: TrackKey
-    worker_id: WorkerId
-    session_id: SessionId
-    since_t: float
-
-
-@dataclass(frozen=True, slots=True)
-class Released:
-    """``track`` no longer belongs to ``worker_id`` (duplicate in the same camera, or switch)."""
-
-    track: TrackKey
-    worker_id: WorkerId
-
-
-@dataclass(frozen=True, slots=True)
-class Merged:
-    """Unidentified track ``source`` was continued by ``target``; its history moves over."""
-
-    source: TrackKey
-    target: TrackKey
-
-
-@dataclass(frozen=True, slots=True)
-class Expired:
-    """``track`` left the camera. ``worker_id`` is None if it was never identified."""
-
-    track: TrackKey
-    worker_id: WorkerId | None
-
-
-@dataclass(frozen=True, slots=True)
-class Discarded:
-    """Unidentified ``track`` will never be continued; its pending history can be dropped."""
-
-    track: TrackKey
-
-
-type IdentityEvent = SessionStarted | Bound | Released | Merged | Expired | Discarded
 
 
 @dataclass(frozen=True, slots=True)

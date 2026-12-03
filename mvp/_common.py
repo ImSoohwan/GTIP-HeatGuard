@@ -3,6 +3,9 @@
 import argparse
 from pathlib import Path
 
+import cv2
+import numpy as np
+
 from heatguard_core import RuntimePaths
 from heatguard_vision.camera import CameraConfig
 
@@ -58,3 +61,36 @@ class RatePacer:
         if not self._intervals:
             return 0.0
         return len(self._intervals) / sum(self._intervals)
+
+
+class DemoOutput:
+    """Preview window and optional recording of annotated frames."""
+
+    def __init__(self, title: str, args: argparse.Namespace) -> None:
+        self.title = title
+        self.window = not args.no_window
+        self.record: Path | None = args.record
+        self.rate: float = args.rate
+        self._writer: cv2.VideoWriter | None = None
+        if self.window:
+            cv2.namedWindow(title, cv2.WINDOW_NORMAL)
+
+    def show(self, image: np.ndarray) -> bool:
+        """Write/show one frame; False when the user pressed q or Esc."""
+        if self.record is not None:
+            if self._writer is None:
+                self.record.parent.mkdir(parents=True, exist_ok=True)
+                h, w = image.shape[:2]
+                fourcc = cv2.VideoWriter.fourcc(*"mp4v")
+                self._writer = cv2.VideoWriter(str(self.record), fourcc, self.rate, (w, h))
+            self._writer.write(image)
+        if self.window:
+            cv2.imshow(self.title, image)
+            if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
+                return False
+        return True
+
+    def close(self) -> None:
+        if self._writer is not None:
+            self._writer.release()
+        cv2.destroyAllWindows()

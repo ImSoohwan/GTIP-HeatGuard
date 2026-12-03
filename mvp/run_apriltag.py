@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _common import RatePacer, add_source_args, camera_config, runtime_paths  # noqa: E402
+from _common import DemoOutput, RatePacer, add_source_args, camera_config, runtime_paths  # noqa: E402
 
 from heatguard_core import SystemClock  # noqa: E402
 from heatguard_vision.apriltag import AprilTagConfig, AprilTagDetector  # noqa: E402
@@ -81,7 +81,7 @@ def main() -> int:
     )
     source = open_source(camera_config(args), clock)
     pacer = RatePacer(args.rate)
-    writer: cv2.VideoWriter | None = None
+    output = DemoOutput("HeatGuard - AprilTag worker ID", args)
     frames = identified = 0
     last_t = 0.0
     started = time.monotonic()
@@ -96,24 +96,13 @@ def main() -> int:
             identified += len(ident.detections)
             image = frame.image.copy()
             draw(image, ident, service.resolver)
-            if args.record:
-                if writer is None:
-                    args.record.parent.mkdir(parents=True, exist_ok=True)
-                    h, w = image.shape[:2]
-                    fourcc = cv2.VideoWriter.fourcc(*"mp4v")
-                    writer = cv2.VideoWriter(str(args.record), fourcc, args.rate, (w, h))
-                writer.write(image)
-            if not args.no_window:
-                cv2.imshow("HeatGuard - AprilTag worker ID", image)
-                if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
-                    break
+            if not output.show(image):
+                break
     except KeyboardInterrupt:
         pass
     finally:
         source.release()
-        if writer is not None:
-            writer.release()
-        cv2.destroyAllWindows()
+        output.close()
 
     elapsed = time.monotonic() - started
     print(f"analyzed {frames} frames in {elapsed:.1f}s; {identified} worker detections")

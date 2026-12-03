@@ -48,7 +48,7 @@
 | `core/pipeline.py` | Per-camera analysis threads (`CameraWorker`, `TuningWorker`) | **Redesign** → `heatguard-pipeline` (`CameraLoop`, `SystemPipeline`) |
 | `core/i18n.py` | en/ko/vi strings (mostly Qt UI) | **Reduce** → only video-label strings in `heatguard_viz/i18n.py` |
 | `core/settings_store.py` | settings.json validation, atomic save | **Replace** → TOML loader + dataclass validation |
-| `app.py` (757 lines) | PySide6 settings/tuning/run windows, multi-camera mosaic, live log | **Not ported.** Mosaic → `heatguard_viz/mosaic.py`; live log → in-video side panel; tuning → `mvp/tune_workload.py` |
+| `app.py` (757 lines) | PySide6 settings/tuning/run windows, multi-camera mosaic, live log | **Not ported.** Mosaic → `heatguard_viz/mosaic.py`; live log → in-video side panel; tuning → `mvp/run_workload.py --tune` |
 | `make_tags.py` | Printable AprilTag PNG / A4 sheets | **Port** → `heatguard_vision/apriltag/generate.py` + `mvp/make_tags.py` |
 | `settings.json` | Last-used settings (thresholds 0.08/0.20, body weight 0.2, 6 Hz, gap 24 min) | Values become example-config defaults |
 | `requirements.txt` | mediapipe 1.2.2, opencv + opencv-contrib 5.0.0.93 (both), torch 2.14.1, numpy 2.2.6, PySide6 | **Not used** → root `pyproject.toml` (§6) |
@@ -85,7 +85,8 @@ HeatGuard/
 │  │     ├─ layers.py              # LayerName (StrEnum), LayerScore, ScoreStatus
 │  │     ├─ workload.py            # WorkloadLevel (StrEnum: LIGHT / MODERATE / HEAVY)
 │  │     ├─ health.py              # SourceHealth (Shaun's fields + `simulated`)
-│  │     ├─ identity.py            # WorkerDetection (dashboard contract)
+│  │     ├─ identity.py            # WorkerDetection (dashboard contract), WorkerAssignment,
+│  │     │                         # identity events (consumed by work_time; risk never imports vision)
 │  │     ├─ detections.py          # Detection (same shape as Shaun's)
 │  │     ├─ pose.py                # Joint order, SKELETON, Keypoints
 │  │     ├─ env.py                 # RuntimePaths from env vars / .env
@@ -110,7 +111,8 @@ HeatGuard/
 │  │     │  ├─ work_time/          # (2) total work time: intervals.py, ledger.py, scoring.py, layer.py
 │  │     │  ├─ skin_temp/          # (3) skin-temp deviation: source.py (Protocol + Dummy), scoring.py, layer.py
 │  │     │  └─ wbgt/               # (4) WBGT: source.py (Protocol + Dummy), scoring.py, layer.py
-│  │     ├─ scoring.py             # ScoringPolicy Protocol + policy registry (shared by all layers)
+│  │     ├─ scoring.py             # ScoringPolicy Protocol, PolicySpec, policy_id helper
+│  │     ├─ policies.py            # registry: config name → policy class, build_policy()
 │  │     └─ fusion.py              # FusionPolicy Protocol + WeightedSumStrict
 │  │
 │  ├─ heatguard-viz/               # draws onto ndarrays only; no imshow / windows
@@ -132,10 +134,10 @@ HeatGuard/
 │
 ├─ mvp/                            # standalone demos; cv2.imshow allowed only here
 │  ├─ _viewer.py                   # shared viewer: overlay hotkeys, recording
-│  ├─ run_apriltag.py  run_workload.py  run_work_time.py
+│  ├─ run_apriltag.py  run_workload.py (--tune: threshold / body-weight sliders, 10 s averages)
+│  ├─ run_work_time.py
 │  ├─ run_skin_temp_dummy.py  run_wbgt_dummy.py  run_fall.py
 │  ├─ run_system.py                # everything: 4 layers + fusion + one composited video
-│  ├─ tune_workload.py             # threshold / body-weight tuning (cv2 trackbars, 10 s averages)
 │  └─ make_tags.py
 ├─ apps/worker/                    # later (after Shaun's W2-01): headless, writes to EventStore
 ├─ scripts/  fetch_models.py  train_fall.py
@@ -406,7 +408,7 @@ Phases 0–5 target the W1-04 deadline (12/04); the rest follows.
 | 0 | Environment check (§7), `git init`, root `pyproject.toml` (uv workspace), ruff/pytest, `.env.example`, README skeleton | `uv sync` ok, empty `pytest` and ruff pass |
 | 1 | `heatguard-core`: types, score/status, config, clock | unit tests |
 | 2 | `heatguard-vision`: camera, person, pose, apriltag (+generate), identity (§3), `detect_workers` | tag detection test on generated tags; identity scenario tests with fake tracks; `mvp/run_apriltag.py` works on a webcam |
-| 3 | `layers/workload`, `layers/work_time`, `scoring.py` + provisional policies | MotionState / IntervalSet / retro-credit / multi-camera dedup / session tests; policy boundary tests; `run_workload.py`, `run_work_time.py`, `tune_workload.py` |
+| 3 | `layers/workload`, `layers/work_time`, `scoring.py` + provisional policies | MotionState / IntervalSet / retro-credit / multi-camera dedup / session tests; policy boundary tests; `run_workload.py` (with `--tune`), `run_work_time.py` |
 | 4 | `layers/skin_temp`, `layers/wbgt` (dummy), `fusion.py` | dummy reproducibility, UNAVAILABLE propagation, weight validation tests; `run_*_dummy.py` |
 | 5 | `heatguard-viz` + `heatguard-pipeline` + `mvp/run_system.py` | two cameras (or two files) → one video; overlay toggles work; worker CSV matches the legacy columns |
 | 6 | `fall` adapter + `run_fall.py`, `scripts/train_fall.py` | fall boxes drawn with the existing weights |
