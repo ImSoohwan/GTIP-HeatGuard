@@ -113,7 +113,9 @@ HeatGuard/
 │  │     │  └─ wbgt/               # (4) WBGT: source.py (Protocol + Dummy), scoring.py, layer.py
 │  │     ├─ scoring.py             # ScoringPolicy Protocol, PolicySpec, policy_id helper
 │  │     ├─ policies.py            # registry: config name → policy class, build_policy()
-│  │     └─ fusion.py              # FusionPolicy Protocol + WeightedSumStrict
+│  │     ├─ dummy.py               # DummySignal: deterministic sine + seeded noise (dummy sources)
+│  │     ├─ sources.py             # SourceKind ("none" | "dummy"), SourceStatus → SourceHealth
+│  │     └─ fusion.py              # FusionPolicy Protocol + WeightedSumStrict, assess(worker)
 │  │
 │  ├─ heatguard-viz/               # draws onto ndarrays only; no imshow / windows
 │  │  └─ src/heatguard_viz/
@@ -136,7 +138,8 @@ HeatGuard/
 │  ├─ _viewer.py                   # shared viewer: overlay hotkeys, recording
 │  ├─ run_apriltag.py  run_workload.py (--tune: threshold / body-weight sliders, 10 s averages)
 │  ├─ run_work_time.py
-│  ├─ run_skin_temp_dummy.py  run_wbgt_dummy.py  run_fall.py
+│  ├─ run_skin_temp_dummy.py  run_wbgt_dummy.py   # console tables on a simulated clock
+│  ├─ run_fall.py
 │  ├─ run_system.py                # everything: 4 layers + fusion + one composited video
 │  └─ make_tags.py
 ├─ apps/worker/                    # later (after Shaun's W2-01): headless, writes to EventStore

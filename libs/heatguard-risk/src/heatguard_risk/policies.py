@@ -11,6 +11,8 @@ To add an evidence-based rule: write the policy class next to the layer (with te
 from typing import Any
 
 from heatguard_core import ConfigError, LayerName
+from heatguard_risk.layers.skin_temp.scoring import DummyDeviationRamp
+from heatguard_risk.layers.wbgt.scoring import DummyWbgtRamp
 from heatguard_risk.layers.work_time.scoring import LinearRamp
 from heatguard_risk.layers.workload.scoring import LevelTable
 from heatguard_risk.scoring import PolicySpec, ScoringPolicy
@@ -18,11 +20,15 @@ from heatguard_risk.scoring import PolicySpec, ScoringPolicy
 POLICIES: dict[LayerName, dict[str, type]] = {
     LayerName.WORKLOAD: {"level_table": LevelTable},
     LayerName.WORK_TIME: {"linear_ramp": LinearRamp},
+    LayerName.SKIN_TEMP: {"dummy_ramp": DummyDeviationRamp},
+    LayerName.WBGT: {"dummy_ramp": DummyWbgtRamp},
 }
 
 DEFAULT_POLICIES: dict[LayerName, PolicySpec] = {
     LayerName.WORKLOAD: PolicySpec("level_table"),
     LayerName.WORK_TIME: PolicySpec("linear_ramp"),
+    LayerName.SKIN_TEMP: PolicySpec("dummy_ramp"),
+    LayerName.WBGT: PolicySpec("dummy_ramp"),
 }
 
 

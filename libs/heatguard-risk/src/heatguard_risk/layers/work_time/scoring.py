@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from heatguard_risk.scoring import PROVISIONAL, clamp_score, make_policy_id
+from heatguard_risk.scoring import PROVISIONAL, make_policy_id, ramp_score
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,5 +29,4 @@ class LinearRamp:
         return make_policy_id("work_time", "linear_ramp", self.basis, params)
 
     def score(self, value: float, /) -> float:
-        span = self.full_at_s - self.zero_at_s
-        return clamp_score((value - self.zero_at_s) / span * 100.0)
+        return ramp_score(value, self.zero_at_s, self.full_at_s)

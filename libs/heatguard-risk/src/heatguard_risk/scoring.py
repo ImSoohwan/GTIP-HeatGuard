@@ -18,6 +18,8 @@ from heatguard_core.layers import SCORE_MAX, SCORE_MIN
 
 PROVISIONAL = "provisional"
 """``basis`` of a temporary rule agreed by the team without a cited reference."""
+DUMMY = "dummy"
+"""``basis`` of a placeholder rule for a layer without hardware; its scores are status DUMMY."""
 
 
 class ScoringPolicy[InputT](Protocol):
@@ -52,6 +54,13 @@ def make_policy_id(layer: str, name: str, basis: str, params: Mapping[str, float
 
 def clamp_score(value: float) -> float:
     return min(SCORE_MAX, max(SCORE_MIN, value))
+
+
+def ramp_score(value: float, zero_at: float, full_at: float) -> float:
+    """0 at ``zero_at``, 100 at ``full_at``, linear in between, clamped outside."""
+    if full_at <= zero_at:
+        raise ValueError("need zero_at < full_at")
+    return clamp_score((value - zero_at) / (full_at - zero_at) * 100.0)
 
 
 def check_score_param(name: str, value: float) -> None:
