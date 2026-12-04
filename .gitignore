@@ -16,16 +16,40 @@ models/
 *.onnx
 *.task
 *.mp4
+!assets/demo-replay/*.mp4
 *.avi
 datasets/
 runs/
 var/
 recordings/
 
-# local config / secrets
+# Node / Web dashboard
+node_modules/
+apps/web/node_modules/
+apps/web/dist/
+apps/web/*.tsbuildinfo
+apps/web/test-results/
+apps/web/playwright-report/
+.pnpm-store/
+
+# local config / secrets / certs
 .env
 config/heatguard.toml
 .claude/settings.local.json
+*.crt
+*.key
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+.clangd
+*.code-workspace
+.qoder/
+.python-version
+
+# ESP-IDF build artifacts
+firmware/**/build/
 
 # local-only notes (Korean, not shared)
 CLAUDE.md

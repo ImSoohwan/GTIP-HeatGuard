@@ -1,7 +1,7 @@
 [project]
 name = "heatguard"
 version = "0.1.0"
-description = "HeatGuard: heat-stroke early warning for outdoor workers (CV side)"
+description = "HeatGuard: multimodal heat-stroke early warning, CV pipeline, and supervisor dashboard"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -10,6 +10,12 @@ dependencies = [
     "heatguard-risk",
     "heatguard-viz",
     "heatguard-pipeline",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "pydantic-settings>=2.0",
+    "pwdlib[argon2]>=0.3",
+    "thermofeel==2.2.0",
+    "uvicorn[standard]>=0.32",
 ]
 
 [dependency-groups]
@@ -19,12 +25,17 @@ dev = [
 ]
 
 [tool.uv]
-# The root is a virtual project: it only ties the workspace packages together.
+# The root is a virtual project: it only ties the workspace packages and apps together.
 package = false
 # mediapipe needs opencv-contrib-python and ultralytics needs opencv-python.
 # Both ship the same `cv2` module and must never be installed together, so the
 # plain opencv-python requirement is disabled here; contrib provides cv2 + aruco.
 override-dependencies = ["opencv-python; sys_platform == 'never'"]
+environments = [
+    "sys_platform == 'darwin' and platform_python_implementation == 'CPython'",
+    "sys_platform == 'win32' and platform_python_implementation == 'CPython'",
+    "sys_platform == 'linux' and platform_python_implementation == 'CPython'",
+]
 
 [tool.uv.workspace]
 members = ["libs/*"]
@@ -63,10 +74,13 @@ known-first-party = [
     "heatguard_risk",
     "heatguard_viz",
     "heatguard_pipeline",
+    "wbgt_pilot",
+    "wbgt_worker",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["libs"]
+pythonpath = ["apps/api/src", "apps/worker"]
+testpaths = ["libs", "apps/api/tests", "apps/worker/tests"]
 addopts = "--import-mode=importlib"
 markers = [
     "models: needs downloaded model files (skipped when they are missing)",
