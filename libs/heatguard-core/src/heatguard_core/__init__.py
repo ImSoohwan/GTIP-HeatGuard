@@ -19,6 +19,7 @@ from heatguard_core.identity import (
 from heatguard_core.layers import LayerName, LayerScore, RiskIndex, ScoreStatus
 from heatguard_core.pose import NUM_JOINTS, SKELETON, Joint, Keypoints
 from heatguard_core.scene import CameraState, SceneState, SiteState, TrackState, WorkerState
+from heatguard_core.toml_edit import set_toml_values, update_toml_file
 from heatguard_core.types import BBox, CameraId, SessionId, TagRead, TrackKey, WorkerId
 from heatguard_core.workload import WorkloadLevel, WorkloadObservation
 
@@ -65,4 +66,6 @@ __all__ = [
     "WorkloadObservation",
     "from_mapping",
     "load_toml",
+    "set_toml_values",
+    "update_toml_file",
 ]

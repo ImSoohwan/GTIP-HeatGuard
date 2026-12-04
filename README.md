@@ -142,6 +142,7 @@ uv run python mvp/make_tags.py --ids 0 1 2 3 --size-mm 80   # printable tags -> 
 uv run python mvp/run_apriltag.py                           # worker IDs from helmet tags
 uv run python mvp/run_workload.py                           # (1) light / moderate / heavy
 uv run python mvp/run_workload.py --tune                    #     threshold sliders + 10 s averages
+uv run python mvp/run_workload.py --tune --save             #     ... written to config/heatguard.toml
 uv run python mvp/run_work_time.py                          # (2) IDs + intensity + work time
 uv run python mvp/run_skin_temp_dummy.py                    # (3) dummy source, simulated clock
 uv run python mvp/run_wbgt_dummy.py                         # (4) dummy source + fused index

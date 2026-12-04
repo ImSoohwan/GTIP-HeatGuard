@@ -58,7 +58,7 @@ unknown_tags = "accept" # "accept": tag N -> W-00N; "ignore": only the tags list
 # worker_id = "W-002"
 
 # --------------------------------------------------------------------------- layers
-[workload.thresholds]   # intensity in body heights per second (tune with mvp/run_workload.py --tune)
+[workload.thresholds]   # body heights per second (tune: mvp/run_workload.py --tune --save)
 light_moderate = 0.08
 moderate_heavy = 0.20
 
