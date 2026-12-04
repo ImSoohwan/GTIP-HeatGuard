@@ -98,6 +98,9 @@ Notes:
 
 ## Run
 
+Short visual reference for every demo, flag, hotkey and config key:
+[`docs/MVP_GUIDE.md`](docs/MVP_GUIDE.md).
+
 ### Whole system
 
 ```bash
