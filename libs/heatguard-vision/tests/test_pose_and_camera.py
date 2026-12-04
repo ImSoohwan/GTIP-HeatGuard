@@ -70,3 +70,44 @@ def test_yolo_input_is_never_larger_than_the_frame() -> None:
     assert inference_size((1080, 1920, 3), 960) == 960
     assert inference_size((470, 630, 3), 960) == 640  # rounded up to the stride
     assert inference_size((480, 640, 3), 960, upscale=True) == 960
+
+
+class _FakeCapture:
+    """Webcam stand-in: indices 0 and 2 exist, 2 only delivers 640x480."""
+
+    def __init__(self, index: int) -> None:
+        self.index = index
+        self.size = {0: (1920, 1080), 2: (640, 480)}.get(index)
+
+    def isOpened(self) -> bool:  # noqa: N802 (OpenCV API)
+        return self.size is not None
+
+    def set(self, prop: int, value: float) -> bool:
+        return True
+
+    def get(self, prop: int) -> float:
+        assert self.size is not None
+        return float(self.size[0] if prop == cv2.CAP_PROP_FRAME_WIDTH else self.size[1])
+
+    def read(self) -> tuple[bool, np.ndarray]:
+        assert self.size is not None
+        return True, np.full((self.size[1], self.size[0], 3), self.index, np.uint8)
+
+    def release(self) -> None:
+        pass
+
+
+def test_list_cameras_skips_missing_indices_and_keeps_frames(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from heatguard_vision.camera import list_cameras, source
+
+    monkeypatch.setattr(source, "open_capture", _FakeCapture)
+    monkeypatch.setattr(source, "_device_names", lambda: ["Front", "Back"])
+    plain = list_cameras(max_index=4)
+    assert [(c.index, c.name, c.size, c.frame) for c in plain] == [
+        (0, "Front", (1920, 1080), None),
+        (2, "", (640, 480), None),
+    ]
+    kept = list_cameras(max_index=4, keep_frame=True)
+    assert [c.frame.shape for c in kept if c.frame is not None] == [(1080, 1920, 3), (480, 640, 3)]

@@ -141,6 +141,7 @@ Every vision demo takes `--source` (webcam index, file or `rtsp://` URL), `--eve
 `--rate`, `--record out.mp4` and `--no-window`.
 
 ```bash
+uv run python mvp/list_cameras.py                           # connected webcams: index, size, snapshot
 uv run python mvp/make_tags.py --ids 0 1 2 3 --size-mm 80   # printable tags -> var/output/tags/
 uv run python mvp/run_apriltag.py                           # worker IDs from helmet tags
 uv run python mvp/run_workload.py                           # (1) light / moderate / heavy

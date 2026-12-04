@@ -14,7 +14,7 @@ Both implement :class:`FrameSource`.
 import sys
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
@@ -236,10 +236,16 @@ def open_source(config: CameraConfig, clock: Clock | None = None) -> FrameSource
 class CameraInfo:
     index: int
     name: str
+    """DirectShow device name (Windows with ``pygrabber`` installed), else empty."""
     size: tuple[int, int]
+    """Frame size actually delivered after requesting ``width`` x ``height``."""
+    frame: np.ndarray | None = field(default=None, compare=False, repr=False)
+    """First frame (only with ``keep_frame=True``)."""
 
 
-def list_cameras(max_index: int = 10, width: int = 1920, height: int = 1080) -> list[CameraInfo]:
+def list_cameras(
+    max_index: int = 10, width: int = 1920, height: int = 1080, keep_frame: bool = False
+) -> list[CameraInfo]:
     """Probe webcam indices ``0..max_index-1`` and return those that deliver a frame."""
     try:
         cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_SILENT)
@@ -254,13 +260,14 @@ def list_cameras(max_index: int = 10, width: int = 1920, height: int = 1080) -> 
                 continue
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-            ok, _ = cap.read()
+            ok, frame = cap.read()
             if ok:
                 size = (
                     int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
                     int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
                 )
-                found.append(CameraInfo(index, names[index] if index < len(names) else "", size))
+                name = names[index] if index < len(names) else ""
+                found.append(CameraInfo(index, name, size, frame if keep_frame else None))
         finally:
             cap.release()
     return found

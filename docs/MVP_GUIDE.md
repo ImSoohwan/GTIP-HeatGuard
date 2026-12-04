@@ -40,6 +40,7 @@ Each one runs alone. Webcam 0 by default; quit with `q` / `Esc`.
 
 | Feature | Command | You should see |
 |---|---|---|
+| 📷 Camera list | `uv run python mvp/list_cameras.py` | index (`--source`) + size + snapshot of every webcam |
 | 🏷️ Worker ID (AprilTag) | `uv run python mvp/run_apriltag.py` | `W-00N` above a person wearing tag *N* |
 | 💪 (1) Workload | `uv run python mvp/run_workload.py` | box color = Light / Moderate / Heavy |
 | ⏱️ (2) Work time | `uv run python mvp/run_work_time.py` | ID + level + time per level + scores |
@@ -61,6 +62,7 @@ All cameras + 4 layers + risk index in **one window**.
 | Webcam 0 (or cameras in config) | `uv run python mvp/run_system.py` |
 | + dummy skin temp & WBGT → risk score | `uv run python mvp/run_system.py --dummy-sensors` |
 | + fall boxes | `uv run python mvp/run_system.py --dummy-sensors --fall` |
+| Which cameras do I have? | `uv run python mvp/list_cameras.py` (prints the command below for you) |
 | Two webcams | `uv run python mvp/run_system.py --source 0 --source 1` |
 | RTSP camera | `uv run python mvp/run_system.py --source rtsp://127.0.0.1:8554/cam1` |
 | Korean / Vietnamese labels | `--lang ko` / `--lang vi` |
@@ -136,6 +138,7 @@ All cameras + 4 layers + risk index in **one window**.
 | `run_apriltag` | `--person-model` | person model | `yolo11n.pt` |
 | `run_skin_temp_dummy` | `--source dummy\|none` · `--workers N` · `--minutes` · `--step-s` · `--seed` | | dummy · 3 · 30 · 120 · 0 |
 | `run_wbgt_dummy` | `--source dummy\|none` · `--minutes` · `--step-s` · `--seed` | | dummy · 120 · 600 · 0 |
+| `list_cameras` | `--max-index` · `--width` · `--height` · `--no-window` | probe 0..N-1 · requested size | 10 · 1920 · 1080 · off |
 | `make_tags` | `--ids` · `--size-mm` · `--dpi` · `--family` · `--out-dir` | | 0–9 · 80 · 300 · tag36h11 · `var/output/tags` |
 
 ---
@@ -267,5 +270,6 @@ Missing keys = default · unknown keys = error · command-line flags win.
 | No `W-00N` label | tag printed at 100 %? white border? facing camera? back tag → `head_fraction = 0.7` |
 | `Too slow` in HUD | lower `--rate`, fewer cameras, smaller resolution, no `--fall` |
 | Risk / `SK` / `WB` = `N/A` | expected without hardware; use `--dummy-sensors` for demos |
-| Webcam not opening | try `--source 1`; close other apps using the camera |
+| Webcam not opening | `mvp/list_cameras.py` to see working indices; close other apps using the camera |
+| `blank frame` in camera list | virtual camera (Iriun, OBS …) or covered lens; not a real feed |
 | `cv2` import error | `opencv-python` got installed → `uv sync` again |
