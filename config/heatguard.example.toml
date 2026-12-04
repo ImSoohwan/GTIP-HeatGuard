@@ -43,7 +43,7 @@ head_fraction = 0.4     # tags are searched in the top 40% of a person box (helm
 # alerting are done by the dashboard worker, not here.
 [fall]
 model = "mixed_100_epoch_09072026.pt"
-confidence = 0.75
+confidence = 0.75      # tune: mvp/run_fall.py --tune --save
 fall_class_id = 0
 
 # --------------------------------------------------------------------------- identity

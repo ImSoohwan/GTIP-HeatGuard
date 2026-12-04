@@ -17,7 +17,6 @@ missing file is created from config/heatguard.example.toml).
 """
 
 import argparse
-import shutil
 import sys
 import time
 from collections import deque
@@ -28,17 +27,19 @@ import cv2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _common import DemoOutput, RatePacer, add_source_args, camera_config, runtime_paths  # noqa: E402
+from _common import (  # noqa: E402
+    DemoOutput,
+    RatePacer,
+    add_source_args,
+    camera_config,
+    load_section,
+    runtime_paths,
+    save_config_values,
+    toml_snippet,
+)
 from _draw import LEVEL_COLORS, draw_lines, draw_person, level_text  # noqa: E402
 
-from heatguard_core import (  # noqa: E402
-    ConfigError,
-    SystemClock,
-    from_mapping,
-    load_toml,
-    update_toml_file,  # noqa: E402
-)
-from heatguard_pipeline import load_system_config  # noqa: E402
+from heatguard_core import ConfigError, SystemClock  # noqa: E402
 from heatguard_risk.layers.workload import (  # noqa: E402
     LevelThresholds,
     PersonPose,
@@ -53,7 +54,6 @@ from heatguard_vision.pose import MediaPipePoseEstimator, PoseConfig  # noqa: E4
 
 TITLE = "HeatGuard - work intensity"
 AVERAGE_S = 10.0
-EXAMPLE_CONFIG = Path(__file__).resolve().parents[1] / "config" / "heatguard.example.toml"
 
 
 class Tuner:
@@ -163,22 +163,15 @@ def main() -> int:
     print(f"analyzed {frames} frames in {time.monotonic() - started:.1f}s")
     print("person-frames per level:", dict(sorted(level_frames.items())))
     final = estimator.config
-    print("\nworkload values (TOML):\n" + _toml_snippet(final))
+    print("\nworkload values (TOML):\n" + toml_snippet(_updates(final)))
     if args.save:
-        return _save(config_path, final)
+        return save_config_values(config_path, _updates(final))
     return 0
 
 
 def _start_config(path: Path, args: argparse.Namespace) -> WorkloadConfig:
     """``[workload]`` of the config file (if it exists), then the command-line overrides."""
-    if path.is_file():
-        config = from_mapping(WorkloadConfig, load_toml(path).get("workload"), "workload")
-        print(f"config: {path}")
-    elif args.config:
-        raise ConfigError(f"{path}: file not found")
-    else:
-        config = WorkloadConfig()
-        print(f"config: built-in defaults ({path} not found)")
+    config = load_section(WorkloadConfig, path, "workload", explicit=args.config is not None)
     th = config.thresholds
     thresholds = LevelThresholds(
         th.light_moderate if args.th_low_mid is None else args.th_low_mid,
@@ -199,34 +192,6 @@ def _updates(config: WorkloadConfig) -> dict[str, dict[str, float]]:
         },
         "workload.motion": {"body_weight": round(config.motion.body_weight, 2)},
     }
-
-
-def _toml_snippet(config: WorkloadConfig) -> str:
-    out = []
-    for table, values in _updates(config).items():
-        out.append(f"[{table}]")
-        out.extend(f"{key} = {value}" for key, value in values.items())
-    return "\n".join(out)
-
-
-def _save(path: Path, config: WorkloadConfig) -> int:
-    """Write the three values into ``path``; the file must still load as a system config."""
-    before = path.read_text(encoding="utf-8") if path.is_file() else None
-    try:
-        if before is None and EXAMPLE_CONFIG.is_file():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(EXAMPLE_CONFIG, path)
-        update_toml_file(path, _updates(config))
-        load_system_config(path)
-    except (ConfigError, ValueError, OSError) as e:
-        if before is None:
-            path.unlink(missing_ok=True)
-        else:
-            path.write_text(before, encoding="utf-8")
-        print(f"not saved ({path} unchanged): {e}", file=sys.stderr)
-        return 1
-    print(f"saved to {path}")
-    return 0
 
 
 def _average(

@@ -147,7 +147,11 @@ uv run python mvp/run_work_time.py                          # (2) IDs + intensit
 uv run python mvp/run_skin_temp_dummy.py                    # (3) dummy source, simulated clock
 uv run python mvp/run_wbgt_dummy.py                         # (4) dummy source + fused index
 uv run python mvp/run_fall.py --source samples/             # fall model on images / video / webcam
+uv run python mvp/run_fall.py --tune --save                 #     confidence slider -> [fall] confidence
 ```
+
+With `--tune`, the final values are printed as TOML on exit; `--save` writes only those keys into
+the config file (comments are kept; a missing file is created from the example).
 
 Print tags at 100 % ("actual size") and keep the white border. Tag *N* becomes worker `W-00N`
 unless the config maps it differently.
