@@ -4,8 +4,11 @@ set -Eeuo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="$PROJECT_ROOT/."env
-PYTHON_BIN="$PROJECT_ROOT/.venv/bin/python"
-UVICORN_BIN="$PROJECT_ROOT/.venv/bin/uvicorn"
+VENV_BIN="$PROJECT_ROOT/.venv/bin"
+# On Windows (Git Bash) the venv keeps its executables in Scripts/ instead of bin/.
+[[ -d "$VENV_BIN" ]] || VENV_BIN="$PROJECT_ROOT/.venv/Scripts"
+PYTHON_BIN="$VENV_BIN/python"
+UVICORN_BIN="$VENV_BIN/uvicorn"
 VITE_BIN="$PROJECT_ROOT/apps/web/node_modules/.bin/vite"
 
 API_PID=""
