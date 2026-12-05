@@ -27,7 +27,7 @@ def test_apriltag_round_trip_with_opencv_aruco() -> None:
 def test_mediapipe_tasks_pose_landmarker_is_available() -> None:
     import mediapipe as mp
 
-    assert md.version("mediapipe") == "0.10.14"
+    assert md.version("mediapipe") == "0.10.18"
     assert hasattr(mp.tasks.vision, "PoseLandmarker")
 
 
