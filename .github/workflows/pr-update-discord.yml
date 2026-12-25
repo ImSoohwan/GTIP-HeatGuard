@@ -1,0 +1,46 @@
+# Posts a Discord message when new commits are pushed to an open pull request.
+# Discord's built-in GitHub webhook does not show this event (pull_request.synchronize).
+#
+# Setup: add the Discord webhook URL as a repository secret named DISCORD_WEBHOOK_URL.
+name: PR update to Discord
+
+on:
+  # pull_request_target is needed because secrets are not available to
+  # pull_request runs from forks. This is safe only while the job never checks
+  # out or runs code from the pull request, so do not add a checkout step here.
+  pull_request_target:
+    types: [synchronize]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send Discord message
+        env:
+          # Pass PR data through env, never inline in the script: titles are untrusted input.
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.after }}
+          ACTOR: ${{ github.event.sender.login }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::error::Repository secret DISCORD_WEBHOOK_URL is not set."
+            exit 1
+          fi
+          # Accept the URL with or without the /github suffix used by GitHub webhooks.
+          url="${WEBHOOK_URL%/}"
+          url="${url%/github}"
+          python3 -c '
+          import json, os
+          e = os.environ
+          text = (
+              "\U0001F504 **PR #{PR_NUMBER} updated** by {ACTOR} (`{sha}`)\n{PR_TITLE}\n{PR_URL}"
+          ).format(sha=e["HEAD_SHA"][:7], **e)
+          print(json.dumps({"content": text, "allowed_mentions": {"parse": []}}))
+          ' | curl --fail --silent --show-error --max-time 30 --retry 3 \
+            -H "Content-Type: application/json" --data-binary @- "$url"
