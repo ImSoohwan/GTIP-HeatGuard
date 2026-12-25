@@ -78,9 +78,9 @@ def make_wire(points: list[tuple[float, float, float]], radius: float, color: Co
 
 
 def make_jst_plug(cx: float, cy: float, z_bot: float, n_pins: int, label: str):
-    """Mated white JST-XH female cable plug seated into the PCB header."""
-    w = (n_pins - 1) * 2.54 + 3.2
-    plug = Location((cx, cy, z_bot)) * Box(w, 4.0, 5.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    """Mated white JST-XH 2.50 mm female cable plug (XHP-n) seated into the PCB header."""
+    w = (n_pins - 1) * 2.50 + 5.7
+    plug = Location((cx, cy, z_bot)) * Box(w, 5.75, 7.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
     plug.label = label
     plug.color = C_PLUG
     return plug
@@ -105,11 +105,11 @@ def main() -> None:
 
     # 3. HeatGuard Mini-HAT v1 Populated PCBA mounted onto RPi 5 40-pin GPIO
     #    RPi 5 PCB top = FLOOR_T (7.5) + RPI_STANDOFF_H (6.0) + RPI_T (1.6) = 15.1 mm
-    #    Use 14.0 mm tall brass M2.5 standoffs so HAT bottom sits at Z = 29.1 mm
-    #    (clears RPi 5 Active Cooler height ~13.5 mm, JST-XH top = 37.7 mm < 44 mm lid!)
+    #    Use 11.5 mm tall brass M2.5 standoffs so HAT bottom sits at Z = 26.6 mm
+    #    (PCB top = 28.2 mm; real mated JST-XH 9.8 mm -> Z = 38.0 mm + 4 mm wire bend = 42.0 mm < 44 mm lid!)
     rpi_top_z = enc.FLOOR_T + enc.RPI_STANDOFF_H + enc.RPI_T  # 15.1 mm
-    hat_standoff_h = 14.0
-    hat_z = rpi_top_z + hat_standoff_h  # 29.1 mm
+    hat_standoff_h = 11.5
+    hat_z = rpi_top_z + hat_standoff_h  # 26.6 mm
     hat_origin_x = enc.RPI_ORIGIN_X      # -44.0 mm
     hat_origin_y = enc.RPI_ORIGIN_Y + enc.RPI_D - 30.0  # -32 + 56 - 30 = -6.0 mm
 
@@ -128,18 +128,21 @@ def main() -> None:
         st.color = C_BRASS
         parts.append(st)
 
-    # Connector world coordinates on Mini-HAT (JST-XH pins at Y_local = 4.5 -> Y_world = -1.5 mm)
-    j_y = hat_origin_y + 4.5       # -1.5 mm
-    plug_z = hat_z + 1.6 + 2.8     # 33.5 mm (mated plug seated inside shroud)
-    wire_z0 = plug_z + 5.2         # 38.7 mm (wires exit top of JST plug, still < 44 mm lid!)
+    # Connector world coordinates on Mini-HAT v1.2 (true 2.50 mm JST-XH at Y_kicad = 24.80 -> Y_local = 5.20)
+    j_y = hat_origin_y + 5.20      # -0.80 mm
+    plug_z = hat_z + 1.6 + 2.8     # 31.0 mm (mated XHP plug seated inside shroud)
+    wire_z0 = plug_z + 7.0         # 38.0 mm (real 9.8 mm mated JST-XH top -> 6.0 mm headroom under 44 mm lid!)
 
-    # Mated JST-XH plugs on J3 (3P), J4 (3P), J2 (8P)
-    j3_cx = hat_origin_x + 5.0 + 2.54         # -36.46
-    j4_cx = hat_origin_x + 16.5 + 2.54        # -24.96
-    j2_cx = hat_origin_x + 42.5 + 3.5 * 2.54  # +7.39
+    # Mated JST-XH plugs on J3 (3P), J4 (3P), J2 (8P), J6 (3P)
+    j3_cx = hat_origin_x + 4.00 + 2.50         # -37.50
+    j4_cx = hat_origin_x + 14.50 + 2.50        # -27.00
+    j2_cx = hat_origin_x + 38.50 + 3.5 * 2.50  # +3.25
+    j6_cx = hat_origin_x + 56.50 + 2.50        # +15.00
+    j6_y = hat_origin_y + (30.0 - 18.50)       # +5.50
     parts.append(make_jst_plug(j3_cx, j_y, plug_z, 3, "Plug_J3_WBGT_AIR"))
     parts.append(make_jst_plug(j4_cx, j_y, plug_z, 3, "Plug_J4_WBGT_GLOBE"))
     parts.append(make_jst_plug(j2_cx, j_y, plug_z, 8, "Plug_J2_FLIR_LEPTON"))
+    parts.append(make_jst_plug(j6_cx, j6_y, plug_z, 3, "Plug_J6_WIND_PULSE"))
 
     # =========================================================================
     # 4. WIRE HARNESS A: Mini-HAT J2 (8-pin) <-> FLIR Lepton 3.5 Breakout v2.0
@@ -159,7 +162,7 @@ def main() -> None:
         (7, C_WIRE_PUR, "Wire_Lepton_SCL"),
     ]
     for idx, col, lbl in lepton_wires:
-        wx0 = hat_origin_x + 42.5 + idx * 2.54
+        wx0 = hat_origin_x + 38.50 + idx * 2.50
         wx_lep = -8.9 + idx * 2.54
         # Route neatly: up out of J2 -> curve over right side (+X=26..33) -> forward to Lepton rear header
         lane_x = 24.0 + idx * 1.15
@@ -185,7 +188,7 @@ def main() -> None:
         (2, +2.54, C_WIRE_BLK, "Wire_Air_GND"),
     ]
     for idx, pin_dx, col, lbl in air_wires:
-        wx0 = hat_origin_x + 5.0 + idx * 2.54
+        wx0 = hat_origin_x + 4.00 + idx * 2.50
         by = 1.2 + idx * 1.1  # neat parallel bundle inside boom channel
         pts = [
             (wx0, j_y, wire_z0 - 1.0),
@@ -207,7 +210,7 @@ def main() -> None:
         (2, +2.54, C_WIRE_BLK, "Wire_Globe_GND"),
     ]
     for idx, pin_dx, col, lbl in globe_wires:
-        wx0 = hat_origin_x + 16.5 + idx * 2.54
+        wx0 = hat_origin_x + 14.50 + idx * 2.50
         by = -3.4 + idx * 1.1  # parallel to Air bundle inside boom channel
         pts = [
             (wx0, j_y, wire_z0 - 1.0),

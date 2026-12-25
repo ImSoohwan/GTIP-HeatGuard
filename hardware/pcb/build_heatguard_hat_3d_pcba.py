@@ -74,14 +74,15 @@ def build_board() -> list:
     return parts
 
 
-def build_gpio_header_2x20(x0: float, y0_kicad: float) -> list:
+def build_gpio_header_2x20(x0: float, y_center_kicad: float) -> list:
     """
     2x20 female stacking header on the underside (plugs into RPi 5)
     + short top pin tips & solder fillets visible on top side.
+    Centerline at y_center_kicad = 3.50 mm (colinear with H1/H2 per RPi HAT spec).
     """
     parts = []
     cx = x0 + 19 * 2.54 / 2.0
-    cy = ky(y0_kicad + 1.27)
+    cy = ky(y_center_kicad)
 
     # Bottom black PBT female socket housing (51.0 x 5.1 x 8.5 mm under board)
     housing_bot = Location((cx, cy, -8.5)) * Box(
@@ -100,7 +101,7 @@ def build_gpio_header_2x20(x0: float, y0_kicad: float) -> list:
     pins = []
     for col in range(20):
         px = x0 + col * 2.54
-        for py_k in (y0_kicad, y0_kicad + 2.54):
+        for py_k in (y_center_kicad - 1.27, y_center_kicad + 1.27):
             py = ky(py_k)
             pin = Location((px, py, -1.5)) * Box(
                 0.64, 0.64, BOARD_T + 5.8, align=(Align.CENTER, Align.CENTER, Align.MIN)
@@ -114,9 +115,9 @@ def build_gpio_header_2x20(x0: float, y0_kicad: float) -> list:
 
 
 def build_jst_xh(ref: str, x0: float, y0_kicad: float, n_pins: int) -> list:
-    """Detailed JST-XH 2.54 mm vertical shrouded connector (white nylon + pins)."""
+    """Detailed JST-XH 2.50 mm vertical shrouded connector (white nylon + pins)."""
     parts = []
-    pitch = 2.54
+    pitch = 2.50
     cx = x0 + (n_pins - 1) * pitch / 2.0
     cy = ky(y0_kicad)
     outer_w = (n_pins - 1) * pitch + 4.9
@@ -249,30 +250,43 @@ def build_tactile_switch(ref: str, x1: float, y1_kicad: float, pitch: float = 4.
 def main() -> None:
     all_parts = []
     all_parts.extend(build_board())
-    all_parts.extend(build_gpio_header_2x20(8.40, 3.50))
+    all_parts.extend(build_gpio_header_2x20(8.37, 3.50))
 
-    # Bottom JST-XH connectors (Y_kicad = 25.5)
-    all_parts.extend(build_jst_xh("J3_WBGT_AIR", 5.0, 25.5, 3))
-    all_parts.extend(build_jst_xh("J4_WBGT_GLOBE", 16.5, 25.5, 3))
-    all_parts.extend(build_jst_xh("J5_I2C_AUX", 28.0, 25.5, 4))
-    all_parts.extend(build_jst_xh("J2_FLIR_LEPTON", 42.5, 25.5, 8))
+    # Bottom true 2.50 mm JST-XH connectors (Y_kicad = 24.80)
+    all_parts.extend(build_jst_xh("J3_WBGT_AIR", 4.00, 24.80, 3))
+    all_parts.extend(build_jst_xh("J4_WBGT_GLOBE", 14.50, 24.80, 3))
+    all_parts.extend(build_jst_xh("J5_I2C_AUX", 25.00, 24.80, 4))
+    all_parts.extend(build_jst_xh("J2_FLIR_LEPTON", 38.50, 24.80, 8))
 
-    # Safe-shutdown tactile switch
-    all_parts.extend(build_tactile_switch("SW1_SHUTDOWN", 58.0, 14.5, pitch=4.5))
+    # Right-bay Wind sensor (J6) & Safe-shutdown tactile switch (SW1)
+    all_parts.extend(build_jst_xh("J6_WIND_PULSE", 56.50, 18.50, 3))
+    all_parts.extend(build_tactile_switch("SW1_SHUTDOWN", 57.50, 9.00, pitch=4.50))
 
-    # SMD 0805 passives & LEDs
-    all_parts.extend(build_smd_0805("R1_4k7", 7.2, 16.5, "R"))
-    all_parts.extend(build_smd_0805("C2_100nF", 7.2, 20.5, "C"))
-    all_parts.extend(build_smd_0805("R2_4k7", 18.8, 16.5, "R"))
-    all_parts.extend(build_smd_0805("C3_100nF", 18.8, 20.5, "C"))
-    all_parts.extend(build_smd_0805("R3_330R", 27.5, 13.0, "R"))
-    all_parts.extend(build_smd_0805("D1_OK_GRN", 32.5, 13.0, "LED_GRN"))
-    all_parts.extend(build_smd_0805("R4_330R", 27.5, 17.5, "R"))
-    all_parts.extend(build_smd_0805("D2_ALERT_RED", 32.5, 17.5, "LED_RED"))
-    all_parts.extend(build_smd_0805("C1_10uF", 41.5, 16.5, "C"))
-    all_parts.extend(build_smd_0805("C4_100nF", 41.5, 20.5, "C"))
+    # Power protection: F1 (1206 PTC 1.1A) + D3 (TVS SOD-323)
+    all_parts.extend(build_smd_0805("F1_PTC_1A1", 5.50, 10.20, "R"))
+    all_parts.extend(build_smd_0805("D3_PESD3V3", 5.50, 13.50, "R"))
 
-    asm = Compound(children=all_parts, label="HeatGuard_Mini_HAT_v1_Populated")
+    # SMD 0805/SOD-323 passives, ESD diodes & LEDs (exact v1.2 coordinates)
+    all_parts.extend(build_smd_0805("R1_4k7", 5.80, 16.60, "R"))
+    all_parts.extend(build_smd_0805("D4_PESD3V3", 9.60, 16.60, "R"))
+    all_parts.extend(build_smd_0805("C2_100nF", 6.00, 19.70, "C"))
+    all_parts.extend(build_smd_0805("R2_4k7", 16.80, 16.60, "R"))
+    all_parts.extend(build_smd_0805("D5_PESD3V3", 21.00, 16.60, "R"))
+    all_parts.extend(build_smd_0805("C3_100nF", 16.80, 19.70, "C"))
+    all_parts.extend(build_smd_0805("R3_220R", 26.80, 12.20, "R"))
+    all_parts.extend(build_smd_0805("D1_OK_GRN", 31.60, 12.20, "LED_GRN"))
+    all_parts.extend(build_smd_0805("R4_330R", 26.80, 15.80, "R"))
+    all_parts.extend(build_smd_0805("D2_ALERT_RED", 31.60, 15.80, "LED_RED"))
+    all_parts.extend(build_smd_0805("C5_100nF", 26.80, 19.70, "C"))
+    all_parts.extend(build_smd_0805("C1_22uF", 37.00, 16.40, "C"))
+    all_parts.extend(build_smd_0805("C4_100nF", 37.00, 19.70, "C"))
+    all_parts.extend(build_smd_0805("R5_10k", 54.50, 12.20, "R"))
+    all_parts.extend(build_smd_0805("C6_100nF", 59.50, 12.20, "C"))
+    all_parts.extend(build_smd_0805("R6_10k", 54.50, 14.90, "R"))
+    all_parts.extend(build_smd_0805("D6_PESD3V3", 58.60, 14.90, "R"))
+    all_parts.extend(build_smd_0805("C7_100nF", 62.40, 14.90, "C"))
+
+    asm = Compound(children=all_parts, label="HeatGuard_Mini_HAT_v1_2_Populated")
     export_step(asm, str(OUT_STEP))
     bb = asm.bounding_box()
     print(f"Exported {OUT_STEP} ({OUT_STEP.stat().st_size} bytes)")
