@@ -1,0 +1,28 @@
+RefDes,Qty,Value,Package,Description,Suggested_MPN,LCSC_Part,Notes
+J1,1,RPi5_GPIO_40P,PinSocket_2x20_P2.54mm,2x20 Female Stacking Header (11-12mm tall),Samtec SSQ-120-03-G-D / Generic 2x20 Stacking,C124375,Centerline Y=3.50mm colinear with H1/H2
+J2,1,FLIR_LEPTON,JST_XH_B8B-XH-A_P2.50mm,8-pin JST-XH 2.50mm Vertical Shrouded Header,JST B8B-XH-A(LF)(SN),C15804,True 2.50mm pitch; mates with XHP-8
+J3,1,WBGT_AIR,JST_XH_B3B-XH-A_P2.50mm,3-pin JST-XH 2.50mm Vertical Shrouded Header,JST B3B-XH-A(LF)(SN),C15799,Pin 1=+3V3_PROT Pin 2=GPIO17 Pin 3=GND
+J4,1,WBGT_GLOBE,JST_XH_B3B-XH-A_P2.50mm,3-pin JST-XH 2.50mm Vertical Shrouded Header,JST B3B-XH-A(LF)(SN),C15799,Pin 1=+3V3_PROT Pin 2=GPIO27 Pin 3=GND
+J5,1,I2C_AUX,JST_XH_B4B-XH-A_P2.50mm,4-pin JST-XH 2.50mm Vertical Shrouded Header,JST B4B-XH-A(LF)(SN),C15800,Pin 1=+3V3_PROT Pin 2=GND Pin 3=SDA1 Pin 4=SCL1 (RPi5 has 1.8k pull-ups)
+J6,1,WIND_PULSE,JST_XH_B3B-XH-A_P2.50mm,3-pin JST-XH 2.50mm Vertical Shrouded Header,JST B3B-XH-A(LF)(SN),C15799,3.3V open-collector/dry-contact pulse ONLY (DO NOT connect 12-24V/0-5V SEN0170!)
+SW1,1,SHUTDOWN,SW_PUSH_6x3.5mm_P4.50mm_THT,2-pin THT Tactile Switch 6.0x3.5mm 4.5mm pitch,C&K PTS635 / Generic 6x3.5mm THT,C318884,Clears H2 Ø6.2mm keepout
+F1,1,PTC_1.1A,1206,Resettable PTC Polyfuse 1.1A Hold 16V (R_1max<=0.14R),Bourns MF-MSMF110/16 or Littelfuse 1206L110THYR,C70055,Low R_1max preserves >220mV margin above Lepton 3.0V min
+D1,1,LED_GRN,LED_0805,Green LED 0805 GaP (Vf~2.1V) IPC Pad1=Cathode,Everlight 17-21/G6C-BM1N2B/3T,C2297,Rotated 180 deg in CPL; Pad 1=GND Pad 2=Anode (~5.5mA @ 220R)
+D2,1,LED_RED,LED_0805,Red LED 0805 (Vf~1.9V) IPC Pad1=Cathode,Everlight 17-21SURC/S530-A3/TR8,C84256,Rotated 180 deg in CPL; Pad 1=GND Pad 2=Anode (~4.2mA @ 330R)
+D3,1,PESD3V3,SOD-323,3.3V Unidirectional TVS/ESD Diode (Vrwm=3.3V),Nexperia PESD3V3S1UB / Littelfuse SD03,C383211,Pad 1=Cathode (+3V3_PROT) Pad 2=Anode (GND)
+D4,1,PESD3V3,SOD-323,3.3V Unidirectional ESD Diode (Vrwm=3.3V),Nexperia PESD3V3S1UB,C383211,Pad 1=Cathode (WBGT_AIR_DATA) Pad 2=Anode (GND)
+D5,1,PESD3V3,SOD-323,3.3V Unidirectional ESD Diode (Vrwm=3.3V),Nexperia PESD3V3S1UB,C383211,Pad 1=Cathode (WBGT_GLOBE_DATA) Pad 2=Anode (GND)
+D6,1,PESD3V3,SOD-323,3.3V Unidirectional ESD Diode (Vrwm=3.3V),Nexperia PESD3V3S1UB,C383211,ESD-first at J6.2; Pad 1=Cathode (WIND_GPIO6) Pad 2=Anode (GND)
+R1,1,4.7k,0805,Thick Film Resistor 4.7kOhm 1% 1/8W,Yageo RC0805FR-074K7L,C17673,AM2302 #1 data pull-up
+R2,1,4.7k,0805,Thick Film Resistor 4.7kOhm 1% 1/8W,Yageo RC0805FR-074K7L,C17673,AM2302 #2 data pull-up
+R3,1,220R,0805,Thick Film Resistor 220Ohm 1% 1/8W,Yageo RC0805FR-07220RL,C17557,Green status LED current limit
+R4,1,330R,0805,Thick Film Resistor 330Ohm 1% 1/8W,Yageo RC0805FR-07330RL,C17630,Red alert LED current limit
+R5,1,10k,0805,Thick Film Resistor 10kOhm 1% 1/8W,Yageo RC0805FR-0710KL,C17414,SW1 GPIO24 hardware pull-up
+R6,1,10k,0805,Thick Film Resistor 10kOhm 1% 1/8W,Yageo RC0805FR-0710KL,C17414,J6 WIND_GPIO6 hardware pull-up
+C1,1,22uF_16V_X5R,0805,MLCC 22uF 16V X5R 0805 (min 10V/16V rating!),Samsung CL21A226MAYNNNE,C45783,Bulk hold-up for FLIR Lepton FFC shutter pulse
+C2,1,100nF,0805,MLCC 100nF 50V X7R 0805,Samsung CL21B104KBCNNNC,C49678,Local decoupling for J3 (WBGT_AIR)
+C3,1,100nF,0805,MLCC 100nF 50V X7R 0805,Samsung CL21B104KBCNNNC,C49678,Local decoupling for J4 (WBGT_GLOBE)
+C4,1,100nF,0805,MLCC 100nF 50V X7R 0805,Samsung CL21B104KBCNNNC,C49678,Local HF decoupling for J2 (FLIR_LEPTON)
+C5,1,100nF,0805,MLCC 100nF 50V X7R 0805,Samsung CL21B104KBCNNNC,C49678,Local decoupling for J5 (I2C_AUX)
+C6,1,100nF,0805,MLCC 100nF 50V X7R 0805,Samsung CL21B104KBCNNNC,C49678,SW1 hardware debounce (tau=1.0ms)
+C7,1,100nF,0805,MLCC 100nF 50V X7R 0805,Samsung CL21B104KBCNNNC,C49678,J6 wind reed-switch debounce (tau=1.0ms)
