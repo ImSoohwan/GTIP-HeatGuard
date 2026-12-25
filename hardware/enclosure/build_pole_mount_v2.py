@@ -47,7 +47,9 @@ OUT_STEP = Path(
 
 # Pole & Tilt Parameters
 POLE_R = 24.0          # Ø48 mm standard scaffold/CCTV pole
-POLE_Y = -enc.BOX_D / 2 - 14.0 - POLE_R  # -44 - 14 - 24 = -82.0 mm (clears rear USB-C!)
+REAR_GAP = 36.0        # 36 mm clear gap behind rear wall (-44..-80) for USB-C & micro-HDMI plugs
+SPINE_T = 8.0          # 8 mm rigid spine plate (-80..-88)
+POLE_Y = -enc.BOX_D / 2 - REAR_GAP - SPINE_T - POLE_R  # -44 - 36 - 8 - 24 = -112.0 mm
 POLE_H = 520.0         # Vertical pole segment for visual context
 TILT_DEG = 25.0        # Camera pod downward tilt angle (deg)
 
@@ -71,19 +73,24 @@ def build_pole_and_clamps() -> list:
     pole.color = C_POLE
     parts.append(pole)
 
-    # 2. Rear Mounting Plate bolted to enclosure back (-Y = -44 mm) with 14 mm spacer standoffs
-    #    (Leaves rear USB-C / HDMI cutouts completely unobstructed!)
+    # 2. Rear Mounting Plate bolted to enclosure back (-Y = -44 mm) with 36 mm clear standoff gap
+    #    - Leaves full rear USB-C / 2x micro-HDMI cutout (X = -39..+3 mm) 100% unobstructed
+    #    - Leaves 36 mm behind rear wall (-44..-80 mm) for straight or 90-deg USB-C & HDMI plugs
+    #    - Clears rear-right anemometer flange (X = +19..+53 mm) and upper cooling slots (Z >= 32 mm)
     with BuildPart() as brk:
-        # Back vertical spine plate along pole front face
-        spine_y = POLE_Y + POLE_R + 4.0  # -54.0 mm
-        with Locations((0.0, spine_y, 22.0)):
-            Box(84.0, 8.0, 68.0)
+        # Back vertical spine plate along pole front face (X = -56..+28, Y = -88..-80)
+        spine_y = POLE_Y + POLE_R + SPINE_T / 2  # -84.0 mm
+        with Locations((-14.0, spine_y, 22.0)):
+            Box(84.0, SPINE_T, 68.0)
 
-        # Two side spacer rails bridging from spine (-54) to enclosure back (-44)
-        # Placed at X = +-34 mm so rear USB-C/HDMI cutout (X=-39..+3) stays clear!
-        for sx in (-36.0, 36.0):
-            with Locations((sx, -49.0, 22.0)):
-                Box(12.0, 12.0, 42.0)
+        # Two offset spacer rails bridging spine (-80) to enclosure back (-44), Z = 2..30 mm:
+        #   Left  rail: X = -50.0 (spans -56..-44, 5 mm clear of USB-C cutout at -39)
+        #   Right rail: X = +11.0 (spans  +6..+16, 3 mm clear of HDMI at +3 & anemometer at +19)
+        spacer_y = -enc.BOX_D / 2 - REAR_GAP / 2  # -62.0 mm
+        with Locations((-50.0, spacer_y, 16.0)):
+            Box(12.0, REAR_GAP, 28.0)
+        with Locations((+11.0, spacer_y, 16.0)):
+            Box(10.0, REAR_GAP, 28.0)
 
         # Two wrap-around split-collar pole clamps at Z = +46 and Z = -2 mm
         for cz in (46.0, -2.0):
