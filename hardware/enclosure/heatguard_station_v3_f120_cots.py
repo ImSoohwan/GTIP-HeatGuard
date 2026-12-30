@@ -1,29 +1,19 @@
 """
-HeatGuard Station v3.2 — Stratasys F120 Lightened + Universal Pole V-Block + FLIR Breakout v2.0
-===============================================================================================
+HeatGuard Station v3.3 — Stratasys F120 Lightened + Universal Pole V-Block + FLIR v2.0 + SHT3x WBGT
+====================================================================================================
 Direct bare-wire GPIO build (no Mini-HAT PCB) designed for Stratasys F120
-(254 x 254 x 254 mm, ASA) upgrading v3.1 with three major field & print optimizations:
+(254 x 254 x 254 mm, ASA) upgrading v3.2 with hardware verification fixes:
   1. Official Teledyne FLIR Lepton Breakout Board v2.0 (PN 250-0577-00) fitment:
-     - Corrected PCB footprint to 29.5 x 29.0 mm and 4x M2 holes to 25.5 x 16.0 mm (Ø2.0).
-     - Derived exact Molex U1 socket center offset from official Figure 1 drawing
-       (dX = +1.70 mm, dY = 0.00 mm relative to 4-hole centroid) so the Ø18 mm LWIR
-       aperture aligns dead-center with U1 and co-axial with the Smartphone RGB camera.
-     - Expanded p04a cavity +25 mm on the right-angle J2 header side (+X) to clear
-       J2 pins + female Dupont plugs + wire bend, moved PG7 gland to +X end wall
-       (zero interference with smartphone below), and trimmed depth 34 -> 26 mm.
-  2. Universal Campus Pole Mount (p02_pole_vblock_ziptie):
-     - Replaced fixed Ø48 mm U-bolt block (102.2 cm^3) with a 100-deg hollow V-block
-       (~38 cm^3, -63% mass, 0% support) with a 10.5 mm rear strap tunnel & retention
-       ledges accepting 7.6-9 mm heavy-duty zip ties, 25 mm cam-buckle straps, or
-       12.7 mm stainless hose clamps on ANY round (Ø25-250 mm) or square campus pole.
-  3. Structural Lightening & F120 Print-Time Optimization (~44% volume reduction, 0% bad overhangs):
-     - p01_rpi5_internal_sled hollowed into a perimeter/cross-rib frame (~23 cm^3, -55%).
-     - p08_black_globe_endcap converted from solid 30 mm cube + thick shaft to thin-wall
-       cylindrical collar + hollowed riser (~20 cm^3, -55%).
-     - p04c_camera_tilt_bracket_25deg lightened with truss spine windows, flanged window,
-       and tapered triangular gusset ribs (~43 cm^3, -38%), laid on its side for stronger
-       bending grain and shorter Tray 1 purge-tower Z-height.
-     - Secondary trimming on p03, p05b, p05c, and Tray 2 shield plates (p05a/p06/p07).
+     - Corrected mirrored Y-axis sign for face-down mounting (Z_fig -> -Z_local, J2 -> +X_local):
+       4-hole centroid (25.5 x 16.0 mm, Ø2.0) sits at Y = -1.70 mm seen from the open rear side
+       so the Molex U1 socket & lens align dead-center in the Ø18 mm aperture at (0.0, 0.0).
+     - Added +6.0 mm extra +X wiring clearance (FLIR_IN_XMAX = +50.0 -> 31.0 mm past PCB edge,
+       11.0 mm past 20 mm Dupont plugs) for comfortable PG7 internal locknut clearance.
+  2. Switched WBGT sensors from AM2302/DHT22 to 2x SHT30/SHT31 I2C breakouts (0x44 air + 0x45 globe):
+     - Updated p05a Stevenson shield cradle to a universal 18.5 x 4.5 mm vertical PCB slot.
+     - Added vertical PCB centering slot on p08 black globe stalk (suspends SHT3x chip open
+       at exact Ø40 mm globe center).
+  3. Universal Campus Pole Mount (p02_pole_vblock_ziptie) & F120 Lightening retained from v3.2.
 """
 
 from __future__ import annotations
@@ -110,21 +100,22 @@ RPI_OX = -68.0
 RPI_OY = -10.0
 
 # Official Teledyne FLIR Lepton Breakout Board v2.0 (PN: 250-0577-00, Datasheet Fig. 1)
-# Mounted rotated 90 deg CW inside p04a so right-angle J2 points toward +X (open side!)
+# Mounted FACE-DOWN inside p04a (+Z_fig lens -> -Z_local aperture, +Y_fig J2 -> +X_local bay):
+# By right-hand rule: +X_fig = (+Y_fig) x (+Z_fig) -> (+X_local) x (-Z_local) = +Y_local!
 # Optical center U1 is placed at local (0.0, 0.0) so FLIR stays co-axial with RGB phone at X=0!
 LEP_PCB_X = 29.0          # Fig.1 Y-axis (bottom edge -> J2 edge) = 29.0 mm
 LEP_PCB_Y = 29.5          # Fig.1 X-axis (left edge -> right edge) = 29.5 mm
 LEP_PCB_T = 1.6
 LEP_U1_FROM_BOT = 10.00   # U1 socket center is 10.00 mm from Fig.1 bottom edge (-X edge)
-LEP_U1_FROM_LEFT = 16.45  # U1 socket center is 16.45 mm from Fig.1 left edge (+Y edge)
-# PCB bounds in p04a local frame (U1 at 0,0):
+LEP_U1_FROM_LEFT = 16.45  # U1 socket center is 16.45 mm from Fig.1 left edge (-Y edge!)
+# PCB bounds in p04a local frame (U1 at 0,0; seen from open rear +Z, hole center is at Y = -1.70 mm!):
 LEP_PCB_XMIN = -LEP_U1_FROM_BOT                     # -10.00 mm
 LEP_PCB_XMAX = LEP_PCB_X - LEP_U1_FROM_BOT          # +19.00 mm (J2 right-angle header edge!)
-LEP_PCB_YMAX = +LEP_U1_FROM_LEFT                    # +16.45 mm
-LEP_PCB_YMIN = -(LEP_PCB_Y - LEP_U1_FROM_LEFT)      # -13.05 mm
+LEP_PCB_YMIN = -LEP_U1_FROM_LEFT                    # -16.45 mm
+LEP_PCB_YMAX = LEP_PCB_Y - LEP_U1_FROM_LEFT         # +13.05 mm (midpoint = -1.70 mm!)
 # 4x Ø2.0 mm mounting holes (25.5 x 16.0 mm pitch, 2.0 mm from Fig.1 left/right/bottom edges):
 LEP_HOLE_XS = (LEP_PCB_XMIN + 2.0, LEP_PCB_XMIN + 2.0 + 16.0)      # (-8.00, +8.00) mm
-LEP_HOLE_YS = (LEP_PCB_YMIN + 2.0, LEP_PCB_YMIN + 2.0 + 25.5)      # (-11.05, +14.45) mm
+LEP_HOLE_YS = (LEP_PCB_YMIN + 2.0, LEP_PCB_YMIN + 2.0 + 25.5)      # (-14.45, +11.05) mm -> center Y = -1.70!
 
 LEP_APERTURE_R = 9.0      # Ø18 mm unobstructed LWIR aperture centered at U1 (0,0) (>60 deg FOV)
 LEP_STANDOFF_H = 8.5      # Clears Lepton 3.5 module + Molex socket front protrusion cleanly
@@ -132,26 +123,26 @@ FLIR_WALL = 2.6
 FLIR_FACE_T = 3.0
 FLIR_FRONT_DEPTH = 26.0   # 3.0 face + 8.5 standoff + 1.6 PCB + 12.9 mm rear bay (J2 goes sideways!)
 FLIR_REAR_T = 3.0
-# Cavity bounds (gives +25.0 mm clear past J2 PCB edge at +19.0 for pins + Dupont plugs + wire bend!)
+# Cavity bounds (+31.0 mm past PCB J2 edge at +19.0 -> 11.0 mm past 20 mm Dupont plugs for PG7 nut!)
 FLIR_IN_XMIN = -16.0
-FLIR_IN_XMAX = +44.0      # 25.0 mm clear from PCB J2 edge (+19.0) -> fits 20+ mm Dupont plugs!
-FLIR_IN_YMIN = -18.5
-FLIR_IN_YMAX = +20.5
+FLIR_IN_XMAX = +50.0      # Added +6.0 mm vs v3.2 (+44 -> +50) for generous PG7 locknut clearance!
+FLIR_IN_YMIN = -20.5
+FLIR_IN_YMAX = +18.5
 FLIR_OUT_XMIN = FLIR_IN_XMIN - FLIR_WALL            # -18.6 mm
-FLIR_OUT_XMAX = FLIR_IN_XMAX + FLIR_WALL            # +46.6 mm (width 65.2 mm)
-FLIR_OUT_YMIN = FLIR_IN_YMIN - FLIR_WALL            # -21.1 mm
-FLIR_OUT_YMAX = FLIR_IN_YMAX + FLIR_WALL            # +23.1 mm (height 44.2 mm)
-FLIR_BOX_CX = (FLIR_OUT_XMIN + FLIR_OUT_XMAX) / 2.0 # +14.0 mm
-FLIR_BOX_CY = (FLIR_OUT_YMIN + FLIR_OUT_YMAX) / 2.0 # +1.0 mm
-FLIR_BOX_W = FLIR_OUT_XMAX - FLIR_OUT_XMIN          # 65.2 mm
+FLIR_OUT_XMAX = FLIR_IN_XMAX + FLIR_WALL            # +52.6 mm (width 71.2 mm)
+FLIR_OUT_YMIN = FLIR_IN_YMIN - FLIR_WALL            # -23.1 mm
+FLIR_OUT_YMAX = FLIR_IN_YMAX + FLIR_WALL            # +21.1 mm (height 44.2 mm)
+FLIR_BOX_CX = (FLIR_OUT_XMIN + FLIR_OUT_XMAX) / 2.0 # +17.0 mm
+FLIR_BOX_CY = (FLIR_OUT_YMIN + FLIR_OUT_YMAX) / 2.0 # -1.0 mm
+FLIR_BOX_W = FLIR_OUT_XMAX - FLIR_OUT_XMIN          # 71.2 mm
 FLIR_BOX_H = FLIR_OUT_YMAX - FLIR_OUT_YMIN          # 44.2 mm
-FLIR_BOSS_XS = (FLIR_IN_XMIN + 1.4, FLIR_IN_XMAX - 1.4)  # (-14.6, +42.6)
-FLIR_BOSS_YS = (FLIR_IN_YMIN + 1.4, FLIR_IN_YMAX - 1.4)  # (-17.1, +19.1)
-FLIR_EAR_XS = (FLIR_OUT_XMIN - 5.4, FLIR_OUT_XMAX + 5.4) # (-24.0, +52.0) M3 mounting ears to p04c
+FLIR_BOSS_XS = (FLIR_IN_XMIN + 1.4, FLIR_IN_XMAX - 1.4)  # (-14.6, +48.6)
+FLIR_BOSS_YS = (FLIR_IN_YMIN + 1.4, FLIR_IN_YMAX - 1.4)  # (-19.1, +17.1)
+FLIR_EAR_XS = (FLIR_OUT_XMIN - 5.4, FLIR_OUT_XMAX + 5.4) # (-24.0, +58.0) M3 mounting ears to p04c
 
-# AM2302 (DHT22) Sensor Body (15.1 x 7.7 x 25.1 mm + F120 clearance)
-SENSOR_W = 15.6
-SENSOR_D = 8.4
+# Universal SHT30 / SHT31 / SHT35 I2C Breakout PCB Slot (fits 10-18 mm wide breakouts, 1.6 mm thick!)
+SHT_SLOT_W = 18.5
+SHT_SLOT_D = 4.5
 
 # 5-Plate Stevenson Radiation Shield (Modular flat plates + 3x M3x60 rods)
 SHIELD_X = -200.0       # 100 mm clear of IP65 -X wall (-100) and 54 mm clear of p03 flange
@@ -582,20 +573,20 @@ def build_p04c_camera_tilt_bracket_25deg():
 
 
 def build_p05a_shield_base_plate():
-    """Lightened 2.1 mm bottom plate of 5-plate Stevenson shield (holes at 0, ±15.5, 0% support)."""
+    """Lightened 2.1 mm bottom plate of 5-plate Stevenson shield with universal SHT30/SHT31 PCB slot (0% support)."""
     t = SHIELD_PLATE_T
-    cradle_h = 9.0
+    cradle_h = 8.0
 
     with BuildPart() as p:
         with Locations((0, 0, t / 2)):
             Cylinder(radius=SHIELD_OD / 2, height=t)
-        # Internal AM2302 #1 clip cradle
+        # Universal vertical PCB card-slot cradle for SHT30/SHT31/SHT35 I2C breakout #1 (addr 0x44)
         with Locations((0, 0, t + cradle_h / 2)):
-            Box(SENSOR_W + 4.0, SENSOR_D + 4.0, cradle_h)
-            Box(SENSOR_W, SENSOR_D, cradle_h + 1.0, mode=Mode.SUBTRACT)
-        # Central wire pass-through slot
+            Box(SHT_SLOT_W + 4.0, SHT_SLOT_D + 4.0, cradle_h)
+            Box(SHT_SLOT_W, SHT_SLOT_D, cradle_h + 1.0, mode=Mode.SUBTRACT)
+        # Central 4-wire I2C pass-through slot (12.0 x 6.0 mm)
         with Locations((0, 0, t / 2)):
-            Box(12.0, 7.6, t + 0.4, mode=Mode.SUBTRACT)
+            Box(12.0, 6.0, t + 0.4, mode=Mode.SUBTRACT)
         # 3x M3 threaded rod holes (120 deg apart on R = 28 mm)
         with Locations((0, 0, t / 2)):
             with PolarLocations(radius=SHIELD_ROD_R, count=3):
@@ -749,9 +740,12 @@ def build_p08_black_globe_endcap():
         # Horizontal Ø21.8 mm socket bore for real TCVN uPVC Φ21.0-21.3 mm (+X_local side)
         with Locations(Pos(13.0, 0.0, tube_cz) * Rot(0, 90, 0)):
             Cylinder(radius=BOOM_TUBE_OD / 2 + 0.40, height=28.0, mode=Mode.SUBTRACT)
-        # Wide Ø12.0 mm vertical wire channel up through the top stalk
+        # Wide Ø12.0 mm vertical wire channel up through the top stalk (passes 4-wire I2C cable cleanly!)
         with Locations((0.0, 0.0, (tube_cz + stalk_top_z) / 2)):
             Cylinder(radius=6.0, height=stalk_top_z - tube_cz + 4.0, mode=Mode.SUBTRACT)
+        # Top 3.2 mm vertical PCB centering slot across stalk tip for SHT30/SHT31 #2 (addr 0x45)
+        with Locations((0.0, 0.0, stalk_top_z - 2.5)):
+            Box(18.0, 3.2, 6.0, mode=Mode.SUBTRACT)
         # Side M3 set-screw hole (Ø2.55 mm self-tap into collar boss)
         with Locations(Pos(15.0, collar_r_out - 1.0, tube_cz) * Rot(90, 0, 0)):
             Cylinder(radius=M3_TAP_R, height=8.0, mode=Mode.SUBTRACT)
@@ -1010,15 +1004,15 @@ def build_all():
 
     p04c_rot = p04c_print.moved(Rot(0, 0, 90))
     tray1_items = [
-        _place_at(p01, 0.0, 0.0),          # X: 0..166,   Y: 0..96
-        _place_at(p04a, 171.0, 0.0),       # X: 171..236, Y: 0..44.2
-        _place_at(p03, 171.0, 49.0),       # X: 171..215, Y: 49..95.3
-        _place_at(p04c_rot, 0.0, 101.0),   # X: 0..121.3, Y: 101..202
-        _place_at(p02, 127.0, 101.0),      # X: 127..223, Y: 101..136.8
-        _place_at(p04b, 127.0, 142.0),     # X: 127..213, Y: 142..186.2
-        _place_at(p08, 0.0, 207.0),        # X: 0..39.8,  Y: 207..236.6
-        _place_at(p05c, 45.0, 207.0),      # X: 45..84,   Y: 207..221
-        _place_at(p05b, 89.0, 207.0),      # X: 89..128,  Y: 207..220.1
+        _place_at(p01, 0.0, 0.0),          # X: 0..166,    Y: 0..96
+        _place_at(p04a, 171.0, 0.0),       # X: 171..242.2, Y: 0..44.2
+        _place_at(p03, 171.0, 49.0),       # X: 171..215,  Y: 49..95.3
+        _place_at(p04c_rot, 0.0, 101.0),   # X: 0..121.3,  Y: 101..208
+        _place_at(p02, 127.0, 101.0),      # X: 127..223,  Y: 101..136.8
+        _place_at(p04b, 127.0, 142.0),     # X: 127..219,  Y: 142..186.2
+        _place_at(p08, 0.0, 213.0),        # X: 0..39.8,   Y: 213..242.6
+        _place_at(p05c, 45.0, 213.0),      # X: 45..84,    Y: 213..227
+        _place_at(p05b, 89.0, 213.0),      # X: 89..128,   Y: 213..226.1
     ]
     tray1 = Compound(children=tray1_items, label="Stratasys_F120_Tray1_Structural_ASA")
     export_step(tray1, str(OUT_DIR / "stratasys_f120_tray1_structural.step"))
@@ -1062,7 +1056,7 @@ def build_all():
     asm_parts.extend(build_cots_camera_hardware())
     asm_parts.extend(build_cots_sensors_and_internals())
 
-    full_asm = Compound(children=asm_parts, label="HeatGuard_Station_v3_2_F120_COTS")
+    full_asm = Compound(children=asm_parts, label="HeatGuard_Station_v3_3_F120_COTS")
     export_step(full_asm, str(OUT_DIR / "heatguard_station_v3_f120_assembly.step"))
     return full_asm
 
